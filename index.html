@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>まなびペース</title>
+<meta name="claude:search" content="教材を敵に見立てて倒し、生意気な小学生アオルくんに煽られる、ゲーム風の高校生向け学習スケジュール管理アプリ。XP、称号、連続日数、おみくじがあります。教材と期限を登録し、今日の分を記録して予定を組み直せるほか、ガチャ、図鑑、フレンド登録、ランキングもあります。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+:root{--bg:#fff3b8;--card:#fff;--ink:#24134a;--sub:#6b5b8a;--line:#24134a;--main:#7a2ff0;--on:#fff;--mark:#8dffcf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121530;--card:#1c2044;--ink:#eef0ff;--sub:#a4aad0;--line:#343a68;--main:#9aa4ff;--on:#121530;--mark:#7a6a00;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121530;--card:#1c2044;--ink:#eef0ff;--sub:#a4aad0;--line:#343a68;--main:#9aa4ff;--on:#121530;--mark:#7a6a00;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:'Zen Kaku Gothic New',sans-serif}
+textarea,input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;font-size:16px}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.shake{animation:shake .25s infinite}.pop{animation:pop .4s ease-out}
+.rainbow{position:absolute;width:250vmax;height:250vmax;background:conic-gradient(#f33,#fa0,#ff3,#3d6,#3cf,#66f,#d4f,#f33);animation:spin 6s linear infinite;opacity:.8}.fall{position:absolute;top:-40px;font-size:30px;animation:fl 2.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes fl{to{transform:translateY(110vh) rotate(360deg)}}.rays{position:absolute;left:50%;top:50%;width:250vmax;height:250vmax;margin:-125vmax 0 0 -125vmax;animation:spin 12s linear infinite}
+.twinkle{position:absolute;width:8px;height:8px;transform:rotate(45deg);animation:tw 1.6s ease-in-out infinite}
+.ring{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border:10px solid;border-radius:50%;opacity:0;animation:rg .9s ease-out forwards}
+.burst{position:absolute;left:50%;top:50%;width:10px;height:22px;border-radius:5px;opacity:0;animation:bu 1.3s ease-out forwards}
+.fall{position:absolute;top:-30px;width:10px;height:18px;animation:fl 2.4s linear infinite}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:fh .5s ease-out}
+.drop{animation:dr .7s cubic-bezier(.3,1.6,.5,1)}.float{animation:ft 1.4s ease-in-out infinite}.jolt{animation:jo .45s}
+.slam{animation:sl .5s cubic-bezier(.2,1.6,.4,1)}.flip{animation:fp .6s .25s both}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes fl{to{transform:translateY(110vh) rotate(540deg)}}@keyframes tw{50%{opacity:.1;transform:scale(.3)}}
+@keyframes rg{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(7)}}@keyframes bu{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--d))}}
+@keyframes fh{0%{opacity:.85}}@keyframes dr{from{transform:translateY(-80vh)}}@keyframes ft{50%{transform:translateY(-14px) rotate(4deg)}}
+@keyframes jo{0%{transform:scale(1.35)}30%{transform:rotate(-16deg)}60%{transform:rotate(12deg)}}@keyframes sl{from{transform:scale(4);opacity:0}}@keyframes fp{from{transform:perspective(600px) rotateY(90deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.rays,.twinkle,.drop,.float,.jolt,.slam,.flip{animation:none}.ring,.burst,.fall,.flash{display:none}}
+</style></head><body><div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+/* ここを自分の値に書き換える */
+const LIFF_ID=''; // 例 '1234567890-AbcdEfgh'（空欄ならお試しモード）
+const ADMIN_IDS=[]; // 管理者のLINEユーザーID（U…）
+const KEY='manabi-pace-v1';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const label=s=>new Date(s+'T00:00').toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
+
+/* 簡易スケジューリング:開始日から期限前日まで割り振る。復習は最大3日で消化 */
+const WD='日月火水木金土';
+const evOn=(ev,date)=>(ev||[]).filter(e=>e.date?e.date===date:new Date(date+'T00:00').getDay()===+e.wd);
+const weight=(ev,date)=>Math.min(1,...evOn(ev,date).map(e=>+e.w));
+function freeSum(ev,date,due){let sum=0;for(let n=0;n<Math.min(diff(date,due),730);n++){const d=new Date(date+'T00:00');d.setDate(d.getDate()+n);sum+=weight(ev,iso(d))}return sum}
+function simulate(items,mode,start,len,pending=[],ev=[]){
+  const list=items.filter(i=>!i.paused).sort((a,b)=>b.pri-a.pri||a.due.localeCompare(b.due));
+  const s=list.map(i=>{
+    const p=t=>pending.filter(k=>k.id===i.id&&k.type===t).reduce((n,k)=>n+k.amount,0);
+    return {i,rem:Math.max(0,i.total-i.done-p('new')),rev:Math.max(0,i.x+i.t-p('review'))};
+  });
+  return Array.from({length:len},(_,n)=>{
+    const date=add(start+n),tasks=[],w=weight(ev,date);
+    s.forEach(o=>{
+      if(!w)return;
+      const left=Math.max(1,diff(date,o.i.due));
+      if(o.rev){const a=Math.ceil(o.rev/Math.min(3,left));o.rev-=a;tasks.push({id:o.i.id,type:'review',amount:a})}
+      if(o.rem){const need=diff(date,o.i.due)>0?Math.min(o.rem,Math.ceil(o.rem*w/Math.max(w,freeSum(ev,date,o.i.due)))):o.rem;
+        const a=Math.min(o.rem,mode==='even'?need:Math.max(Math.ceil(o.i.daily*w),need));
+        o.rem-=a;tasks.push({id:o.i.id,type:'new',amount:a})}
+    });
+    return {date,tasks};
+  });
+}
+function refresh(s){
+  const date=add(0);
+  const kept=s.today?.date===date?s.today.tasks.filter(t=>t.done&&s.items.some(i=>i.id===t.id)):[];
+  const fresh=simulate(s.items,s.mode,0,1,[],s.events)[0].tasks.filter(t=>!kept.some(k=>k.id===t.id&&k.type===t.type));
+  return {...s,today:{date,tasks:[...kept,...fresh]}};
+}
+const mk=(id,name,unit,total,done,days,pri,daily,x=0,t=0)=>({id,name,unit,total,done,due:add(days),pri,daily,x,t});
+const sample=()=>refresh({mode:'goal',sample:true,items:[
+  mk('a','数学 青チャート','問',120,36,14,3,6,3,2),
+  mk('b','英単語 1900','語',600,200,20,2,30),
+  mk('c','共通テスト過去問 国語','年分',8,2,30,1,1)]});
+function load(){let s;try{const v=JSON.parse(localStorage.getItem(KEY));if(v?.items)s=v.today?.date===add(0)?v:refresh(v)}catch(e){}s=s||sample();
+  return {...s,pid:s.pid||newId(),isAdmin:!LIFF_ID&&(s.isAdmin||location.hash==='#owner-7k3m9q'),friends:s.friends||[],dex:s.dex||(s.inv||[]).map(i=>i.text)}}
+
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const code=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
+const newId=()=>`MP-${code(4)}-${code(4)}`;
+const rateOf=xp=>1000+Math.floor((xp||0)/5);
+const MUST=['さすが文理学科の最底辺だね笑','SSH の恥だね笑'];
+const TAUNT=[[...MUST,'まずは1問、できますか〜？笑'],[...MUST,'そのランクで余裕ぶってるの、逆にすごいね笑','伸びしろしかないって、便利な言葉だよね笑'],['そのランクでサボるとか、バッジが泣いてるんだけど？','上位勢のフリ、いつまで続くの？笑','過去の自分に抜かれそうだね。ダッサ笑','肩書きだけ立派。手は止まってる。']];
+/* 期限までの空き日数×1日の時間で下書きを作る */
+function buildDraft(g,ev){const days=freeSum(ev,add(0),g.end)||1,min=+g.min;return [{id:'d'+Date.now(),draft:true,name:g.text.trim(),unit:'分',total:Math.max(1,Math.round(days*min)),done:0,due:g.end,pri:3,daily:min,x:0,t:0}]}
+const TALK={start:[...MUST,'え、まだ0％？ドパガキにはムズかったか笑','目標だけは立派ですね〜笑','「明日から」って顔してますね'],mid:[...MUST,'まだ{p}％？パンダの昼寝より遅いですよ笑','ショート動画ならもう100本見終わってますね笑','半分もいってないのに休憩ですか？'],late:[...MUST,'{p}％…ま、どうせここで飽きるんでしょ？','あとちょっとで失速するの、知ってます笑'],end:['は？100％？…つまんな。べ、別にすごくないし'],none:['目標ゼロ？やる気あるフリすらしないんだ笑']};
+function Panda({mood,size=72}){
+  const k='#1d1d22',line={stroke:k,strokeWidth:3,fill:'none',strokeLinecap:'round'};
+  const eyes={start:'M27 49h11M62 49h11',end:'M28 52l5-6 5 6M62 52l5-6 5 6',cry:'M28 46l9 5-9 5M72 46l-9 5 9 5'}[mood];
+  const mouth={start:'M40 77q12 7 24-5',surprised:'M45 80a5 6 0 1 0 10 0a5 6 0 1 0-10 0',panic:'M37 80l6-4 7 5 7-5 6 4',cry:'M38 83q12-13 24 0',end:'M37 74q13 16 26 0'}[mood]||'M40 79h20';
+  return <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="パンダのアオルくん" className="shrink-0">
+    <g fill={k}><circle cx="20" cy="22" r="15"/><circle cx="80" cy="22" r="15"/></g>
+    <ellipse cx="50" cy="55" rx="43" ry="40" fill="#fff" stroke={k} strokeWidth="3"/>
+    <g fill={k}><ellipse cx="32" cy="50" rx="11" ry="13" transform="rotate(30 32 50)"/><ellipse cx="68" cy="50" rx="11" ry="13" transform="rotate(-30 68 50)"/><ellipse cx="50" cy="65" rx="7" ry="5"/></g>
+    {eyes?<path d={eyes} {...line} stroke="#fff"/>:<g>{[33,67].map(x=><g key={x}><circle cx={x} cy="49" r={mood==='panic'?7:6} fill="#fff"/><circle cx={x} cy="49" r={mood==='panic'?2:3.5} fill={k}/></g>)}</g>}
+    <path d={mouth} {...line}/>
+    {mood==='panic'&&<path d="M87 30q9 13 0 16q-9-3 0-16" fill="#5cc8ff" stroke={k} strokeWidth="2"/>}
+    {mood==='cry'&&<path d="M29 60q-4 16 0 24M71 60q4 16 0 24" stroke="#5cc8ff" strokeWidth="6" fill="none" strokeLinecap="round"/>}
+    {mood==='end'&&<g fill="#ff8fb0"><circle cx="18" cy="68" r="6"/><circle cx="82" cy="68" r="6"/></g>}
+  </svg>;
+}
+const percent=items=>items.length?Math.floor(items.reduce((n,i)=>n+Math.min(1,i.done/i.total),0)/items.length*100):0;
+const EXCUSE=['布団の引力が観測史上最大だったため','机の掃除が想像以上に盛り上がったため','5分だけの動画が3時間あったため','消しゴムと真剣に向き合っていたため','明日の自分を過大評価していたため'];
+const LUCK=['大吉：当てずっぽうが当たる気配。でも△はつけよう','中吉：シャーペンの芯が折れない1日','小吉：おやつを食べると公式を1つ思い出す','末吉：付箋を貼っただけで満足しないこと','凶：「ちょっと仮眠」は朝まで続く'];
+const TITLES=['見習いハンター','付箋の使い手','×と和解した者','締切を見切る者','伝説の前倒し勢'];
+function streak(days){let n=days.includes(add(0))?0:1,c=0;while(days.includes(add(-n))){n++;c++}return c}
+const TIERS=[['ブロンズ','#a85f2a','#f0b88a'],['シルバー','#8591a5','#e8edf5'],['ゴールド','#d89a00','#ffe36b'],['ダイヤモンド','#1697d8','#a8f4ff'],['プラチナ','#2ea98c','#d5fff2'],['エリート','#23963a','#a6ff7a'],['レジェンド','#d9263f','#ffc04a'],['マスター','#7a2ff0','#ff8fe0'],['GOD','#ff7a00','#fff27a']];
+const NEED=[0,300,600,1000,1500,2000,2600,3200,3900,4600,5400,6200,7000,7900,8800,9700,10700,11700,12800,13900,15100,18250,36500];
+const RANKS=NEED.map((need,n)=>{const tier=n<21?Math.floor(n/3):n-14,div=n<21?n%3+1:0,t=TIERS[tier];return {n,need,tier,div,c1:t[1],c2:t[2],name:t[0]+(div?' '+'I'.repeat(div):''),next:NEED[n+1]}});
+const rankOf=xp=>RANKS[NEED.filter(v=>xp>=v).length-1];
+/* ブロンズから順に:盾、二段の盾、星の盾、ダイヤ、六角結晶、稲妻の紋章、炎、王冠、後光 */
+const SHAPES=['M50 8L86 22V52Q82 80 50 94Q18 80 14 52V22Z','M50 6L90 18L84 62L50 94L16 62L10 18Z','M50 4L64 24L92 20L82 50L90 76L64 76L50 96L36 76L10 76L18 50L8 20L36 24Z','M26 14H74L95 40L50 94L5 40Z','M50 4L89 27V73L50 96L11 73V27Z','M30 6H70L96 34L78 40L90 56L50 96L10 56L22 40L4 34Z','M50 3Q68 24 66 36L92 18Q100 72 50 97Q0 72 8 18L34 36Q32 24 50 3Z','M7 22L30 42L50 6L70 42L93 22L84 90H16Z','M50 0L60 20L84 10L78 34L100 46L80 60L90 86L64 80L50 100L36 80L10 86L20 60L0 46L22 34L16 10L40 20Z'];
+const EMBLEM=['M50 30L66 48L50 68L34 48Z','M50 28L57 42L72 44L61 55L64 70L50 63L36 70L39 55L28 44L43 42Z','M50 27L58 40L72 34L68 62H32L28 34L42 40Z','M36 34H64L74 46L50 70L26 46Z','M50 26L58 42L74 50L58 58L50 74L42 58L26 50L42 42Z','M58 24L34 52H47L40 76L68 44H53Z','M50 24Q70 42 66 56Q64 72 50 72Q34 72 34 56Q34 46 42 40Q42 50 48 50Q56 44 50 24Z','M28 36L40 48L50 28L60 48L72 36L66 68H34Z','M28 34L40 46L50 24L60 46L72 34L66 66H34Z'];
+function Badge({r,size=56}){
+  const id='b'+React.useId().replace(/:/g,''),T=r.tier,O='#160b2e';
+  const body=SHAPES[T],fill=`url(#${id}a)`;
+  return <svg width={size} height={size} viewBox="-22 -10 144 128" role="img" aria-label={r.name} className="shrink-0" strokeLinejoin="round">
+    <defs><linearGradient id={id+'a'} x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stopColor={r.c2}/><stop offset=".5" stopColor={r.c1}/><stop offset="1" stopColor={r.c1}/></linearGradient>
+    <linearGradient id={id+'b'} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={r.c2}/><stop offset="1" stopColor={r.c1}/></linearGradient></defs>
+    {T===8&&[...Array(12)].map((_,i)=><path key={i} d="M50 50L44 -9H56Z" fill="#ffd21f" stroke={O} strokeWidth="2" transform={`rotate(${i*30} 50 50)`}/>)}
+    {T>=4&&['','translate(100 0) scale(-1 1)'].map(t=><path key={t} transform={t} d="M24 30L-18 14L-6 34L-19 40L-4 52L-14 62L26 74Z" fill={fill} stroke={O} strokeWidth="5"/>)}
+    <path d={body} transform="translate(0 7)" fill={O} stroke={O} strokeWidth="10"/>
+    <path d={body} fill={fill} stroke={O} strokeWidth="10"/>
+    <path d={body} fill="none" stroke={r.c2} strokeWidth="3"/>
+    <path d={body} fill={`url(#${id}b)`} stroke={O} strokeWidth="4" transform="translate(11 11) scale(.78)"/>
+    <path d="M24 44Q26 24 50 20Q70 20 76 32Q50 30 24 44Z" fill="#fff" opacity=".4"/>
+    <path d={EMBLEM[T]} fill={O} stroke={O} strokeWidth="7" transform="translate(0 3)"/>
+    <path d={EMBLEM[T]} fill="#fff" stroke={O} strokeWidth="4" paintOrder="stroke"/>
+    <path d="M84 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#fff"/>
+    {(r.div>0||T===8)&&<g><path d="M18 82H82L74 93L82 106H18L26 93Z" fill={r.c1} stroke={O} strokeWidth="5"/>
+      <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===8?'GOD':'I'.repeat(r.div)}</text></g>}
+  </svg>;
+}
+const TITLE_LIST=[['見習いハンター',()=>true,'最初から'],['三日坊主ブレイカー',s=>streak(s.days||[])>=3,'3日連続'],['×と和解した者',s=>(s.miss||0)>=10,'×△を合計10個'],['締切を見切る者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['SSRに愛された者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['アオルを黙らせた者',s=>percent(s.items)>=100,'目標100％']];
+function Profile({s,setS}){
+  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>t[1](s)).map(t=>t[0]),title=s.title||open[0];
+  return <>
+    <div className="rounded-3xl p-2" style={{background:`linear-gradient(135deg,${r.c1},${r.c2},${r.c1},${r.c2})`,boxShadow:r.n>=9?`0 0 24px ${r.c2}`:'4px 4px 0 var(--line)'}}>
+      <div className="rounded-2xl bg-[var(--card)] p-4 text-center space-y-2">
+        <div className="flex justify-center items-center gap-3"><Panda mood={r.n>=6?'end':'start'}/><Badge r={r} size={88}/></div>
+        <p className="text-2xl font-black break-all">{s.name||'名無しの高校生'}</p>
+        <p className="font-bold">「{title}」</p>
+        <p className="text-xl font-black">{r.name}</p>
+        <div className="grid grid-cols-3 text-xs">{[['レベル',Math.floor((s.xp||0)/150)+1],['累計XP',s.xp||0],['連続日数',streak(s.days||[])]].map(([k,v])=><div key={k}><b className="block text-2xl">{v}</b>{k}</div>)}</div>
+        <p className="text-xs">{r.next?`次のランクまであと${r.next-(s.xp||0)}XP`:'最高ランクです'}</p>
+      </div>
+    </div>
+    <Card className="space-y-2">
+      <label className="block text-xs font-bold">ユーザー名<input maxLength="16" value={s.name||''} onChange={e=>setS(v=>({...v,name:e.target.value}))}/></label>
+      <IdRow id={s.pid}/>
+      {LIFF_ID&&<><p className="text-xs break-all">LINEユーザーID：<span className="select-all">{s.lineId}</span></p><Btn ghost onClick={()=>{liff.logout();location.reload()}}>ログアウト</Btn></>}
+      <label className="block text-xs font-bold">自己紹介<textarea rows="3" maxLength="200" value={s.bio||''} onChange={e=>setS(v=>({...v,bio:e.target.value}))}/></label>
+      <label className="block text-xs font-bold">お気に入りの称号<select value={title} onChange={e=>setS(v=>({...v,title:e.target.value}))}>{open.map(t=><option key={t}>{t}</option>)}</select></label>
+      {TITLE_LIST.filter(t=>!open.includes(t[0])).map(t=><p key={t[0]} className="text-xs text-[var(--sub)]">未獲得：{t[0]}({t[2]})</p>)}
+    </Card>
+    <Card><h2 className="mb-2 font-black">ランク一覧</h2>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">{RANKS.map(k=><div key={k.n} className={'rounded-xl py-1 '+(k.n===r.n?'bg-[var(--mark)]':'')}><div className="flex justify-center"><Badge r={k} size={82}/></div><b className="block">{k.name}</b>{k.need}XP</div>)}</div>
+    </Card>
+  </>;
+}
+const RAR={N:['#6b7280',40],R:['#2563eb',30],SR:['#9333ea',18],SSR:['#b77900',9],UR:['#e11d74',3]};
+const DEF={
+N:['5〜10分スマホ自由時間','好きな飲み物1杯','ストレッチ券','迷ったら、前へ。（星野仙一）','小さいことを積み重ねるのが、とんでもないところへ行くただひとつの道。（イチロー）'],
+R:['30分自由時間','お菓子解禁','リスケ券（ストリーク保護）','努力は必ず報われる。（王貞治）','Stay hungry, stay foolish.（スティーブ・ジョブズ）','天才とは、1%のひらめきと99%の努力である。（エジソン）'],
+SR:['タスク1個「明日に丸投げ」免除券','コンビニ500円券','1時間自由時間','壁というのは、できる人にしかやってこない。（イチロー）','茨の道？ 道あるじゃん進めよ','本気で生きてるやつほど世間は馬鹿にされるんだ','生きてるだけですごいねんで'],
+SSR:['慇懃無礼な敬語煽り券','画面端から無言で見てくる券','笹食べながらイキってくる券','悲しみさえ 苦しみさえ 野原みさえ','やばい…吐きそう… 白亜紀','ロシアの殺し屋 おそろしあ','タイにいる変な人 変態！！'],
+UR:['🤗','毎日がエブリデイ','おまえはまだドパガキや','ボバトレの最新動画一本見よう','The real slim shady を聴こう','おまえならできる','愛してるよ','Money talks','パンダ3匹分裂券','「おまえならできる→嘘ぴょん」券','パンダの口にガムテープ券']};
+const OLD=['10分休憩','好きな曲を2曲聴く','コンビニでお菓子を買う','30分ゲーム','好きなスイーツを食べる','映画を1本観る'];
+const poolOf=r=>!r?DEF:r.N?r:Object.fromEntries(Object.keys(DEF).map(k=>[k,[...DEF[k],...(r[k]||[]).filter(t=>!OLD.includes(t))]]));
+/* パンダ券:使ったその日だけ効く */
+const FX={'慇懃無礼な敬語煽り券':['keigo','恐れ入りますが、まだ終わっていらっしゃらないのですか？','ご多忙のところ恐縮です。スマホはお忙しそうですね。'],
+'画面端から無言で見てくる券':['peek','……'],
+'笹食べながらイキってくる券':['bamboo','(モグモグ)オレなら3秒で終わるけど？','(モグモグ)本気出してないだけっしょ？'],
+'パンダ3匹分裂券':['split','「まだ？」「まだなの？」「まだなんだ笑」'],
+'「おまえならできる→嘘ぴょん」券':['uso','おまえならできる……嘘ぴょん！','信じてるよ……嘘ぴょん！'],
+'パンダの口にガムテープ券':['tape','んー！んんー！！']};
+const fxOf=s=>s.fx?.date===add(0)?FX[s.fx.name]:null;
+const ORDER=['N','R','SR','SSR','UR'];
+const STAR='M50 4L63 33L96 37L71 59L78 92L50 75L22 92L29 59L4 37L37 33Z';
+function Reveal({item,onClose}){
+  const [tap,setTap]=useState(0);
+  const goal=ORDER.indexOf(item.rar),open=tap>=3;
+  const now=open?item.rar:ORDER[Math.min(goal,tap*2)];
+  const c=RAR[now][0],level=ORDER.indexOf(now),ur=now==='UR';
+  const bits=(n,cls,f)=>[...Array(n)].map((_,i)=><span key={i} aria-hidden="true" className={cls} style={f(i)}/>);
+  const hue=i=>ur?`hsl(${i*47},100%,65%)`:i%2?'#fff':c;
+  return <div role="dialog" aria-label="ガチャ" className="fixed inset-0 z-20 overflow-hidden text-white select-none" style={{background:`radial-gradient(circle,${c} 0%,#1a0b35 65%,#05020d 100%)`}}>
+    <div aria-hidden="true" className="rays" style={{opacity:.25+level*.12,background:ur?'conic-gradient(#f33,#fa0,#ff3,#3d6,#3cf,#66f,#d4f,#f33)':'repeating-conic-gradient(#fff 0 6deg,transparent 6deg 20deg)'}}/>
+    {bits(24+level*8,'twinkle',i=>({left:(i*37)%100+'%',top:(i*53)%100+'%',background:hue(i),animationDelay:(i%10)*.2+'s'}))}
+    {open&&<>{bits(3,'ring',i=>({borderColor:hue(i),animationDelay:i*.18+'s'}))}
+      {bits(30+level*15,'burst',i=>({background:hue(i),'--a':i*137.5+'deg','--d':25+(i*13)%45+'vmax',animationDelay:(i%5)*.04+'s'}))}
+      {level>=3&&bits(30,'fall',i=>({left:(i*29)%100+'%',background:hue(i),animationDelay:(i%10)*.22+'s'}))}
+      <div className="flash" aria-hidden="true"/></>}
+    <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+      {!open?<button onClick={()=>setTap(tap+1)} aria-label="タップして割る" className="flex flex-col items-center gap-6">
+        <div className="drop"><svg key={tap} viewBox="-8 -8 116 116" className={tap?'jolt':'float'} style={{width:`min(${62+tap*12}vw,${230+tap*40}px)`,filter:`drop-shadow(0 0 ${20+tap*18}px ${c})`}}>
+          <path d={STAR} fill="#160b2e" stroke="#160b2e" strokeWidth="14" strokeLinejoin="round" transform="translate(0 5)"/>
+          <path d={STAR} fill={ur?'#ff4fd8':c} stroke="#fff" strokeWidth="5" strokeLinejoin="round"/>
+          <path d={STAR} fill="#fff" opacity=".3" transform="translate(20 18) scale(.6)"/>
+          <text x="50" y="66" textAnchor="middle" fontSize="34" fontWeight="900" fill="#fff" stroke="#160b2e" strokeWidth="6" paintOrder="stroke">?</text>
+          {tap>0&&<path d="M50 14L44 34L56 44L46 58" fill="none" stroke="#fff" strokeWidth="3"/>}
+          {tap>1&&<path d="M80 44L62 52L70 66L58 82M18 46L36 54L30 70" fill="none" stroke="#fff" strokeWidth="3"/>}
+        </svg></div>
+        <span className="text-2xl font-black">タップ！あと{3-tap}回</span>
+      </button>:<>
+        <p className="slam font-black italic leading-none" style={{fontSize:'min(36vw,160px)',WebkitTextStroke:'8px #160b2e',paintOrder:'stroke fill',textShadow:`0 8px 0 #160b2e,0 0 40px #fff`,color:ur?'#fff36b':'#fff'}}>{item.rar}</p>
+        <div className="flip w-full max-w-xs rounded-3xl border-4 border-white p-6 shadow-2xl" style={{background:`linear-gradient(150deg,${c},#160b2e)`}}><p className="text-2xl font-black break-all">{item.text}</p></div>
+        <button className="rounded-2xl bg-white px-8 py-4 font-black text-black shadow-[0_6px_0_#160b2e]" onClick={onClose}>持ち物に入れる</button>
+      </>}
+    </div>
+  </div>;
+}
+function Gacha({s,setS}){
+  const pool=poolOf(s.rewards),coins=s.coins||0,inv=s.inv||[];
+  const [show,setShow]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
+  const ready=Object.keys(RAR).every(k=>pool[k].length);
+  const save=(k,list)=>setS(v=>({...v,rewards:{...poolOf(v.rewards),[k]:list}}));
+  const pull=(free,fixed)=>{
+    if((!free&&coins<100)||!ready||show)return;
+    const x=Math.random(),rar=fixed||(x<.03?'UR':x<.12?'SSR':x<.30?'SR':x<.60?'R':'N'),text=pool[rar][Math.floor(Math.random()*pool[rar].length)];
+    const t={id:Date.now(),rar,text};
+    setS(v=>({...v,coins:(v.coins||0)-(free?0:100),inv:[t,...(v.inv||[])],dex:[...new Set([...(v.dex||[]),text])],cur:fixed?(v.cur||0)+1:v.cur,gotSSR:v.gotSSR||rar==='SSR'||rar==='UR'}));
+    setShow(t);
+  };
+  const use=t=>{
+    setNote('');
+    const rest=s.today.tasks.filter(k=>!k.done),y=add(-1),days=s.days||[];
+    let patch={};
+    if(t.text.includes('リスケ券')){
+      const d=!days.includes(y)?y:!days.includes(add(0))?add(0):null;
+      if(!d)return setNote('昨日も今日も連続記録は守られています。券は残しておきます。');
+      patch={days:[...days,d]};
+    }else if(t.text.includes('丸投げ')){
+      if(!rest.length)return setNote('丸投げできる未完了タスクがありません。券は残しておきます。');
+      const last=rest[rest.length-1];
+      patch={today:{...s.today,tasks:s.today.tasks.filter(k=>k!==last)}};
+    }else if(FX[t.text])patch={fx:{date:add(0),name:t.text}};
+    setS(v=>({...v,...patch,inv:v.inv.filter(i=>i.id!==t.id)}));setUsed(t);
+  };
+  return <>
+    <Card className="text-center space-y-2">
+      <p className="text-3xl font-black">{coins}<span className="text-sm">コイン</span></p>
+      <Btn disabled={coins<100||!ready} onClick={()=>pull()}>{coins<100?`あと${100-coins}コインで引ける`:'100コインで引く'}</Btn>
+      <p className="text-xs">N 40％、R 30％、SR 18％、SSR 9％、UR 3％</p>
+      {!ready&&<p className="text-xs font-bold">各レア度に報酬を1つ以上入れてください。</p>}
+    </Card>
+    {s.isAdmin&&<Card className="space-y-2"><h2 className="font-black">管理者メニュー</h2>
+      <div className="grid grid-cols-2 gap-2"><Btn onClick={()=>pull(true)}>無料で1回引く</Btn><Btn onClick={()=>pull(true,ORDER[(s.cur||0)%5])}>順巡回：{ORDER[(s.cur||0)%5]}を引く</Btn>
+      <Btn ghost onClick={()=>setS(v=>({...v,cur:0}))}>カーソルをリセット</Btn><Btn ghost onClick={()=>setS(v=>({...v,coins:(v.coins||0)+1000}))}>+1000コイン</Btn>
+      <Btn ghost onClick={()=>setS(v=>({...v,coins:0}))}>コインを0にする</Btn><Btn ghost onClick={()=>{history.replaceState(null,'',location.pathname+location.search);setS(v=>({...v,isAdmin:false}))}}>管理者を終了</Btn></div></Card>}
+    {show&&<Reveal key={show.id} item={show} onClose={()=>setShow(null)}/>}
+    {used&&<div className="fixed inset-0 z-20 flex items-center justify-center bg-black/80 p-6" role="dialog"><Card className="pop w-full max-w-xs text-center space-y-3">
+      <p className="text-sm">使いました</p><p className="text-2xl font-black break-all">{used.text}</p>
+      {FX[used.text]&&<p className="text-sm">今日いっぱい、パンダに効果が出ます。</p>}<Btn onClick={()=>setUsed(null)}>閉じる</Btn></Card></div>}
+    {note&&<p role="status" className="text-sm font-bold">{note}</p>}
+    <h2 className="font-black">持ち物({inv.length})</h2>
+    {!inv.length&&<p className="text-sm">チケットはまだありません。タスクを終えてコインをためましょう。</p>}
+    {inv.map(t=><Card key={t.id} className="flex items-center gap-3"><b style={{color:RAR[t.rar][0]}}>{t.rar}</b><span className="flex-1 min-w-0 break-all">{t.text}</span><Btn ghost onClick={()=>use(t)}>使う</Btn></Card>)}
+    <h2 className="pt-2 font-black">図鑑</h2>
+    <Card className="space-y-2">{ORDER.map(k=>{const got=pool[k].filter(t=>(s.dex||[]).includes(t)).length;return <details key={k}><summary className="font-bold" style={{color:RAR[k][0]}}>{k}　{got}/{pool[k].length}</summary>{pool[k].map((t,i)=><p key={i} className="text-sm py-1 break-all">{(s.dex||[]).includes(t)?t:'？？？'}</p>)}</details>})}</Card>
+    <h2 className="pt-2 font-black">報酬を編集</h2>
+    {Object.keys(RAR).map(k=><Card key={k} className="space-y-2"><b style={{color:RAR[k][0]}}>{k}</b>
+      {pool[k].map((text,n)=><div key={n} className="flex gap-2"><input aria-label={k+'の報酬'} value={text} onChange={e=>save(k,pool[k].map((o,i)=>i===n?e.target.value:o))}/><button className="shrink-0 text-xs underline" onClick={()=>save(k,pool[k].filter((_,i)=>i!==n))}>削除</button></div>)}
+      <div className="flex gap-2"><input value={draft[k]} placeholder="新しい報酬" onChange={e=>setDraft({...draft,[k]:e.target.value})}/><Btn ghost onClick={()=>{if(draft[k].trim()){save(k,[...pool[k],draft[k].trim()]);setDraft({...draft,[k]:''})}}}><span className="whitespace-nowrap">追加</span></Btn></div>
+    </Card>)}
+  </>;
+}
+function Monster({s,done,all}){
+  const p=percent(s.items),mood=!s.items.length?'none':p>=100?'end':p>=60?'late':p>0?'mid':'start';
+  const [n,setN]=useState(0);
+  const fx=fxOf(s),kind=fx?.[0];
+  const tier=rankOf(s.xp||0).tier,band=tier<3?0:tier<6?1:2;
+  const pool=mood==='none'||mood==='end'?TALK[mood]:band===2?TAUNT[2]:[...new Set([...TALK[mood],...TAUNT[band]])];
+  const line=fx?fx[1+n%(fx.length-1)]:pool[n%pool.length].replace('{p}',p);
+  const lv=Math.floor((s.xp||0)/150);
+  return <Card className="space-y-2">
+    {kind==='peek'&&<div aria-hidden="true" className="pointer-events-none fixed z-10" style={{right:-48,top:'45%',transform:'rotate(-25deg)'}}><Panda mood="start" size={96}/></div>}
+    <button className="flex w-full items-center gap-3 text-left" onClick={()=>setN(n+1)}><span className="relative flex shrink-0 items-end">{(kind==='split'?[0,1,2]:[0]).map(i=><Panda key={i} size={kind==='split'?44:72} mood={p>=100?'end':!done?'start':done>=all?'cry':done/all>=.5?'panic':'surprised'}/>)}
+      {kind==='tape'&&<span aria-label="ガムテープ" className="absolute rotate-[-8deg] rounded-sm" style={{left:16,top:52,width:40,height:14,background:'#b9a06a'}}/>}
+      {kind==='bamboo'&&<span aria-label="笹" className="absolute rotate-[30deg] rounded" style={{right:0,top:28,width:8,height:46,background:'#3f9b3f',boxShadow:'8px -6px 0 -1px #6cc24a'}}/>}</span>
+      <span className="font-bold"><span className="block text-xs text-[var(--sub)]">{s.goal?.text||'アオルくん'}</span>{!fx&&all>0&&done>=all&&p<100?'今日の分、全部やったんですか…？くやしい〜！':line}</span></button>
+    <p className="text-4xl font-black">{p}<span className="text-base">％達成</span></p>
+    <div className="h-4 rounded-full border-2 border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:p+'%'}}/></div>
+    <div className="flex justify-between text-sm font-black"><span className="flex items-center gap-1"><Badge r={rankOf(s.xp||0)} size={24}/>Lv.{lv+1} {s.title||TITLE_LIST[0][0]}</span><span>{streak(s.days||[])}日連続記録</span></div>
+    <div className="h-2 rounded-full border border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:(s.xp||0)%150/1.5+'%'}}/></div>
+  </Card>;
+}
+const Card=({children,className=''})=><div className={'rounded-2xl border-2 border-[var(--line)] shadow-[4px_4px_0_var(--line)] bg-[var(--card)] p-4 '+className}>{children}</div>;
+const Btn=({children,ghost,...p})=><button {...p} className={'rounded-xl px-4 py-3 font-bold text-sm focus-visible:ring-2 ring-offset-1 '+(ghost?'border border-[var(--line)]':'bg-[var(--main)] text-[var(--on)]')}>{children}</button>;
+const Num=({name,v,set,max})=><label className="text-xs font-bold">{name}<input type="number" inputMode="numeric" min="0" max={max} value={v} onChange={e=>set(e.target.value===''?'':Math.max(0,Math.min(max,Math.floor(+e.target.value))))}/></label>;
+
+function Task({task,item,onRecord,onUndo}){
+  const [open,setOpen]=useState(false),[n,setN]=useState(task.amount),[x,setX]=useState(0),[t,setT]=useState(0);
+  const review=task.type==='review',max=review?item.x+item.t:item.total-item.done;
+  const bad=!n||n>max||(+x)+(+t)>n;
+  return <Card>
+    <div className="flex items-center gap-3">
+      <button aria-label={task.done?'記録を取り消す':'記録する'} onClick={()=>task.done?onUndo(task):setOpen(!open)}
+        className={'h-9 w-9 shrink-0 rounded-full border-2 border-[var(--main)] font-black '+(task.done?'bg-[var(--main)] text-[var(--on)]':'')}>{task.done?'✓':''}</button>
+      <div className="min-w-0 flex-1">
+        <div className="font-bold">{item.name}</div>
+        <div className="text-xs text-[var(--sub)]">{review?'よみがえった×△':'新しい敵'}、期限 {label(item.due)}</div>
+        {task.done&&<div className="text-xs">+{task.log.xp||0}XP +{task.log.coin||0}コイン、×{task.log.x} △{task.log.t}(丸を押すと取り消し)</div>}
+      </div>
+      <div className="text-2xl font-black">{task.done?task.log.n:task.amount}<span className="text-xs">{item.unit}</span></div>
+    </div>
+    {open&&!task.done&&<div className="mt-3 space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        <Num name="倒した数" v={n} set={setN} max={max}/><Num name="× 間違えた" v={x} set={setX} max={max}/><Num name="△ 迷った" v={t} set={setT} max={max}/>
+      </div>
+      {bad&&<p className="text-xs">倒した数は1〜{max}、×と△の合計は倒した数以内にしてください。</p>}
+      <Btn disabled={bad} onClick={()=>{onRecord(task,{n:+n,x:+x,t:+t});setOpen(false)}}>記録する</Btn>
+    </div>}
+  </Card>;
+}
+
+let samplePromise;
+const getSample=()=>samplePromise||(samplePromise=window.claude?.use?window.claude.use('sample'):Promise.resolve(null));
+function Chat({s,apply}){
+  const [log,setLog]=useState([]),[text,setText]=useState(''),[busy,setBusy]=useState(false),[plan,setPlan]=useState(null),[err,setErr]=useState('');
+  const send=async q=>{
+    q=q.trim(); if(!q||busy)return;
+    setBusy(true);setErr('');setPlan(null);setText('');
+    const next=[...log,{role:'user',content:q}];setLog(next);
+    try{
+      const sample=await getSample();
+      if(!sample)throw {code:'none'};
+      const data={今日:add(0),教材:s.items.filter(i=>!i.paused).map(i=>({id:i.id,name:i.name,unit:i.unit,残り:i.total-i.done,解き直し待ち:i.x+i.t,期限:i.due,優先度:i.pri,目安:i.daily})),今日の予定:s.today.tasks,目標:s.goal,生活の予定:s.events};
+      const rule='あなたは高校生の勉強を手伝う、生意気で煽り上手な小学5年生のパンダ「アオルくん」。「ドパガキにはムズかったか笑」のような腹立つタメ口混じりの敬語で、サボりや言い訳を軽くいじる。容姿・家庭・成績で人格を否定する言葉は使わない。本気で落ち込んでいたり体調が悪そうなら煽りをやめて普通に気づかう。使える時間や体調を会話で聞き、今日の作戦を立てる。情報が足りなければ質問は1つだけ。無理な量は勧めない。JSONだけを返す:{"reply":"120字以内の日本語","plan":null または [{"id":"教材id","type":"new か review","amount":整数}]}。planは今日これからやる分すべて(完了済みは除く)。現在のデータ:'+JSON.stringify(data);
+      const msgs=next.slice(-8);while(msgs[0].role!=='user')msgs.shift();
+      const r=await sample.json([...msgs.slice(0,-1),{role:'user',content:rule+'\n\n生徒の発言:'+q}],{cache:false});
+      setLog([...next,{role:'assistant',content:String(r.reply||'')}]);
+      const ok=[];
+      (Array.isArray(r.plan)?r.plan:[]).forEach(k=>{
+        const i=s.items.find(i=>i.id===k.id&&!i.paused);
+        if(!i||!['new','review'].includes(k.type))return;
+        const a=Math.min(Math.floor(+k.amount),k.type==='new'?i.total-i.done:i.x+i.t);
+        if(a>0&&!ok.some(o=>o.id===i.id&&o.type===k.type)&&!s.today.tasks.some(t=>t.done&&t.id===i.id&&t.type===k.type))ok.push({id:i.id,type:k.type,amount:a});
+      });
+      setPlan(ok.length?ok:null);
+    }catch(e){
+      setLog(log);setText(q);
+      setErr(e.code==='none'||e.code==='not_granted'?'この画面ではAIを使えません。下のボタンで予定は組み直せます。':e.code==='rate_limited'?'混み合っています。少し待ってから送ってください。':'返事を受け取れませんでした。もう一度送ってください。');
+    }
+    setBusy(false);
+  };
+  return <Card className="space-y-2">
+    <h2 className="font-black">アオルくんと作戦会議</h2>
+    {!log.length&&<div className="flex flex-wrap gap-2">{['今日は30分しかない','疲れてる…軽めで','やる気MAX！'].map(q=><button key={q} className="rounded-full border border-[var(--line)] px-3 py-1 text-sm" onClick={()=>send(q)}>{q}</button>)}</div>}
+    {log.map((m,n)=><p key={n} className={'w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm '+(m.role==='user'?'ml-auto bg-[var(--main)] text-[var(--on)]':'bg-[var(--mark)]')}>{m.role==='user'?'':'🐼 '}{m.content}</p>)}
+    {busy&&<p className="text-sm">🐼 えー、考えてあげます…</p>}
+    {plan&&<div className="space-y-1 text-sm">{plan.map(k=>{const i=s.items.find(i=>i.id===k.id);return i&&<div key={k.id+k.type} className="flex justify-between"><span>{k.type==='review'?'解き直し ':''}{i.name}</span><b>{k.amount}{i.unit}</b></div>})}
+      <Btn onClick={()=>{apply(plan);setPlan(null)}}>この作戦でいく</Btn></div>}
+    {err&&<p className="text-sm">{err}</p>}
+    <div className="flex gap-2"><input aria-label="アオルくんへのメッセージ" value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.nativeEvent.isComposing&&send(text)} placeholder="例：部活で21時まで無理"/><Btn disabled={busy} onClick={()=>send(text)}>送る</Btn></div>
+  </Card>;
+}
+
+function Setup({s,finish}){
+  const [g,setG]=useState({text:'',end:add(30),min:60}),[ev,setEv]=useState(s.events||[]),[step,setStep]=useState(0),[text,setText]=useState(''),[plan,setPlan]=useState(null);
+  const [log,setLog]=useState([{me:false,t:'で、何がしたいんですか？どうせ三日坊主でしょうけど笑'}]);
+  const say=(me,reply)=>setLog(l=>[...l,{me:true,t:me},{me:false,t:reply}]);
+  const make=async events=>{
+    setStep(4);
+    let items;
+    try{const ai=await getSample();if(!ai)throw 0;
+      const r=await ai.json('目標達成の計画。JSONだけ返す:{"items":[{"name":"内容","unit":"短い単位","total":整数,"pri":1から3}]}。1〜5個。無理のない量で、健康を害する内容は入れない。'+JSON.stringify({今日:add(0),期限:g.end,目標:g.text,'1日の分':g.min,予定:events}),{cache:false});
+      items=(r.items||[]).slice(0,5).filter(i=>i.name&&+i.total>=1).map((i,n)=>({id:Date.now()+'-'+n,name:String(i.name),unit:String(i.unit||'回'),total:Math.round(+i.total),done:0,due:g.end,pri:[1,2,3].includes(+i.pri)?+i.pri:2,daily:1,x:0,t:0}));
+    }catch(e){}
+    setPlan(items?.length?items:buildDraft(g,events));
+  };
+  const answer=v=>{
+    v=String(v).trim(); if(!v)return; setText('');
+    if(step===0){setG({...g,text:v});say(v,'ふーん。いつまでにやるんですか？');setStep(1)}
+    else if(step===1){const end=({'2週間後':add(14),'1か月後':add(30),'3か月後':add(90)})[v]||v;if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<=add(0))return say(v,'明日以降の日付を選んでください。');setG({...g,end});say(label(end)+'まで','1日に何分使えます？');setStep(2)}
+    else if(step===2){const min=Math.min(720,parseInt(v,10));if(!(min>0))return say(v,'分の数字で教えてください。');setG({...g,min});say(min+'分','部活や塾は？タップで追加して「これで決定」。「習い事 水金」と入力もできます。');setStep(3)}
+    else if(step===3){
+      if(v==='これで決定'){say(v,'はい下書き。どうせ守れないでしょうけど笑');make(ev);return}
+      const m=v.match(/^(.+?)[\s　]*[（(]?([日月火水木金土]+)曜?[）)]?$/);
+      if(!m)return say(v,'「名前 曜日」の形でお願いします。例：塾 火木');
+      setEv(l=>[...l,...[...m[2]].map(d=>({text:m[1],wd:WD.indexOf(d),w:.5}))]);say(v,'追加しました。ほかには？');
+    }
+  };
+  const chips=[['数学の課題を終わらせる','英単語を覚える','テスト勉強'],['2週間後','1か月後','3か月後'],['30分','60分','120分'],['部活 月水金','塾 火木','これで決定']][step]||[];
+  return <main className="mx-auto max-w-md px-4 py-4 pb-44 space-y-3">
+    <header className="flex items-center gap-2"><Panda mood="start" size={40}/><h1 className="flex-1 font-black">アオルくん</h1>{s.isAdmin&&<button className="underline font-bold" onClick={()=>finish({text:'仮の目標',end:add(30),min:60},ev,[])}>スキップ</button>}</header>
+    {log.map((m,n)=><p key={n} className={'w-fit max-w-[80%] rounded-2xl px-3 py-2 text-sm break-all '+(m.me?'ml-auto bg-[#8de055] text-[#10200a]':'bg-[var(--card)]')}>{m.t}</p>)}
+    {step===3&&ev.map((v,n)=><p key={n} className="text-right text-xs">{v.date?label(v.date):'毎週'+WD[v.wd]+'曜'} {v.text} <button className="underline" onClick={()=>setEv(ev.filter((_,i)=>i!==n))}>削除</button></p>)}
+    {step===4&&(!plan?<p className="text-sm">考え中…</p>:<Card className="space-y-2"><h2 className="font-black">目標カード</h2><p className="font-bold">{g.text}</p><p className="text-sm">{label(g.end)}まで、1日{g.min}分</p>
+      {plan.map(i=><div key={i.id} className="flex justify-between gap-2 text-sm"><span>{i.name}</span><b>全{i.total}{i.unit}</b></div>)}
+      <Btn onClick={()=>finish(g,ev,plan)}>そのまま開始</Btn> <Btn ghost onClick={()=>{setPlan(null);setStep(0);setLog([{me:false,t:'やり直しですね。何がしたいんですか？'}])}}>やり直す</Btn></Card>)}
+    <div className="fixed bottom-0 inset-x-0 bg-[var(--card)] p-3" style={{paddingBottom:'calc(12px + env(safe-area-inset-bottom,0px))'}}><div className="mx-auto max-w-md space-y-2">
+      <div className="flex flex-wrap gap-2">{chips.map(c=><button key={c} className="rounded-full border border-[var(--line)] px-3 py-1 text-sm" onClick={()=>answer(c)}>{c}</button>)}</div>
+      {step<4&&<div className="flex gap-2"><input aria-label="返信" type={step===1?'date':'text'} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.nativeEvent.isComposing&&answer(text)}/><Btn onClick={()=>answer(text)}><span className="whitespace-nowrap">送信</span></Btn></div>}
+      <button className="text-xs underline" onClick={()=>finish({text:g.text||'自分の目標',end:g.end,min:g.min},ev,[])}>教材を自分で登録して始める</button>
+    </div></div>
+  </main>;
+}
+
+function Planner({s,onApply}){
+  const [g,setG]=useState({text:s.goal?.text||'',end:s.goal?.end>add(0)?s.goal.end:add(30),min:s.goal?.min||60});
+  const [ev,setEv]=useState(s.events||[]),[e,setE]=useState({text:'',wd:'1',w:'0.5'}),[draft,setDraft]=useState(null);
+  const up=p=>{setG({...g,...p});setDraft(null)};
+  return <Card className="space-y-2"><h2 className="font-black">下書きプラン</h2>
+    <label className="block text-xs font-bold">目標<input value={g.text} onChange={x=>up({text:x.target.value})}/></label>
+    <div className="grid grid-cols-2 gap-2"><label className="text-xs font-bold">期限<input type="date" min={add(1)} value={g.end} onChange={x=>up({end:x.target.value})}/></label><Num name="1日の時間(分)" v={g.min} set={v=>up({min:v})} max={720}/></div>
+    {ev.map((v,n)=><p key={n} className="text-sm">{v.date?label(v.date):'毎週'+WD[v.wd]+'曜'} {v.text} <button className="underline" onClick={()=>{setEv(ev.filter((_,i)=>i!==n));setDraft(null)}}>削除</button></p>)}
+    <input aria-label="生活予定" placeholder="生活予定（部活、塾など）" value={e.text} onChange={x=>setE({...e,text:x.target.value})}/>
+    <div className="flex gap-2"><select aria-label="曜日" value={e.wd} onChange={x=>setE({...e,wd:x.target.value})}>{[...WD].map((d,n)=><option key={d} value={n}>{d}曜</option>)}</select><select aria-label="余裕" value={e.w} onChange={x=>setE({...e,w:x.target.value})}><option value="0.5">少しできる</option><option value="0">できない</option></select><Btn ghost onClick={()=>{if(e.text.trim()){setEv([...ev,{text:e.text.trim(),wd:+e.wd,w:+e.w}]);setE({...e,text:''});setDraft(null)}}}><span className="whitespace-nowrap">追加</span></Btn></div>
+    <Btn disabled={!g.text.trim()||!(g.end>add(0))||!g.min} onClick={()=>setDraft(buildDraft(g,ev))}>下書きを作る</Btn>
+    {draft&&<><p className="text-sm">{draft[0].name}：全{draft[0].total}分</p><Btn onClick={()=>{onApply(g,ev,draft);setDraft(null)}}>目標・予定・今日のタスクに反映</Btn></>}
+  </Card>;
+}
+
+function IdRow({id}){
+  const [done,setDone]=useState('');
+  const copy=async()=>{try{await navigator.clipboard.writeText(id);setDone('コピーしました')}catch(e){setDone('長押しでコピーしてください')}};
+  return <div className="flex flex-wrap items-center gap-2 text-sm"><span>あなたのID</span><b className="select-all">{id}</b><button className="underline" onClick={copy}>コピー</button><span role="status">{done}</span></div>;
+}
+const GLOBAL=[['サンプル：こはる',5200],['サンプル：れん',2100],['サンプル：そら',450]].map(([name,xp])=>({id:name,name,xp}));
+const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
+function readFriend(v){
+  v=v.trim();
+  if(/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(v))return {id:v.toUpperCase(),name:v.toUpperCase()};
+  try{const c=JSON.parse(decodeURIComponent(escape(atob(v.replace(/^MPC:/,'')))));if(!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c.id))return null;
+    const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
+}
+function Social({s,setS}){
+  const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
+  const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0};
+  const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
+  const addFriend=()=>{
+    const f=readFriend(input);
+    if(!f)return setNote('IDかプロフカードの形式が違います。');
+    if(f.id===s.pid)return setNote('自分は追加できません。');
+    const old=friends.find(x=>x.id===f.id);
+    if(old&&f.xp===undefined)return setNote('すでに追加しています。');
+    setS(v=>({...v,friends:old?v.friends.map(x=>x.id===f.id?f:x):[...v.friends,f]}));setInput('');setNote(old?'プロフを更新しました。':'追加しました。');
+  };
+  const copyCard=async()=>{try{await navigator.clipboard.writeText(toCard(s));setNote('プロフカードをコピーしました。')}catch(e){setInput(toCard(s));setNote('入力欄の文字を長押しでコピーしてください。')}};
+  const setRoom=fn=>setS(v=>({...v,room:fn(v.room)}));
+  const open=c=>{setS(v=>({...v,room:{code:c,members:[{id:v.pid,pt:0}],invites:[],chat:[]}}));setNote('')};
+  const point=()=>setS(v=>({...v,xp:(v.xp||0)+10,coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
+  const nameOf=id=>id===s.pid?me.name:friends.find(f=>f.id===id)?.name||id;
+  const rank=(scope==='ローカル'?[me,...friends]:[me,...GLOBAL]).slice().sort((a,b)=>(b.xp??-1)-(a.xp??-1));
+  return <>
+    {tabs(['フレンド','ランキング','対戦'],view,setView)}
+    {note&&<p role="status" className="text-sm font-bold">{note}</p>}
+    {view==='フレンド'&&<>
+      <Card className="space-y-2"><IdRow id={s.pid}/><Btn ghost onClick={copyCard}>自分のプロフカードをコピー</Btn>
+        <input aria-label="フレンドIDかプロフカード" placeholder="フレンドID or プロフカード" value={input} onChange={e=>setInput(e.target.value)}/><Btn onClick={addFriend}>フレンドを追加</Btn>
+        <p className="text-xs">IDだけでは相手の情報は届きません。プロフカードを貼ると表示されます。</p></Card>
+      {friends.map(f=><Card key={f.id} className="flex items-center justify-between gap-2"><b className="min-w-0 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn></Card>)}
+    </>}
+    {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
+      {scope==='グローバル'&&<p className="text-xs">サーバー未接続のため、他の順位はサンプルです。</p>}
+      {rank.map((p,n)=><Card key={p.id} className="flex justify-between gap-2"><span className="min-w-0 break-all">{n+1}位　{p.name}{p.id===s.pid?'（自分）':''}</span><b className="shrink-0">{p.xp===undefined?'未取得':rateOf(p.xp)}</b></Card>)}
+    </>}
+    {view==='対戦'&&(!room?<Card className="space-y-2"><p className="text-xs">お試し版：ルームはこの端末内だけで、相手の端末とは同期しません。</p>
+        <Btn onClick={()=>open('ROOM-'+code(3))}>ルームを作る</Btn><input aria-label="ルームコード" placeholder="ROOM-XXX" value={join} onChange={e=>setJoin(e.target.value.toUpperCase())}/>
+        <Btn ghost onClick={()=>/^ROOM-[A-Z0-9]{3}$/.test(join)?open(join):setNote('ROOM-XXX の形で入力してください。')}>入室する</Btn></Card>
+      :<><Card className="space-y-2"><p className="text-xl font-black select-all">{room.code}</p>
+          {room.members.map(m=><div key={m.id}><p className="text-sm break-all">{nameOf(m.id)}　{m.pt}pt</p><div className="h-3 rounded-full border border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:Math.min(100,m.pt)+'%'}}/></div></div>)}
+          <Btn onClick={point}>+10pt記録（10XPと5コイン）</Btn> <Btn ghost onClick={()=>setRoom(()=>null)}>退室</Btn></Card>
+        <Card className="space-y-2"><h2 className="font-black">招待</h2>
+          {friends.filter(f=>!room.members.some(m=>m.id===f.id)).map(f=>{const sent=room.invites.includes(f.id);return <div key={f.id} className="flex justify-between gap-2"><span className="break-all">{f.name}</span><Btn ghost onClick={()=>setRoom(r=>sent?{...r,invites:r.invites.filter(i=>i!==f.id),members:[...r.members,{id:f.id,pt:0}]}:{...r,invites:[...r.invites,f.id]})}>{sent?'承認（お試し）':'招待'}</Btn></div>})}
+          {!friends.length&&<p className="text-sm">先にフレンドを追加してください。</p>}</Card>
+        <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
+          <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
+    {who&&<div role="dialog" aria-label="フレンドのプロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
+      {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
+      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
+      <Btn onClick={()=>setWho(null)}>閉じる</Btn></Card></div>}
+  </>;
+}
+function Gate({onDone}){
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">まなびペース</h1>
+    <Card className="space-y-3"><p className="text-sm">登録なしで使えます。記録はこの端末に保存されます。</p><Btn onClick={onDone}>はじめる</Btn></Card></main>;
+}
+class Boundary extends React.Component{
+  state={bad:false,sure:false};
+  static getDerivedStateFromError(){return {bad:true}}
+  render(){if(!this.state.bad)return this.props.children;
+    return <main className="mx-auto max-w-md p-6 space-y-3"><p className="font-bold">画面の表示に失敗しました。再読み込みしてください。</p><Btn onClick={()=>location.reload()}>再読み込み</Btn> <Btn ghost onClick={()=>{if(!this.state.sure)return this.setState({sure:true});try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}>{this.state.sure?'もう一度押すと全記録を削除':'記録を初期化'}</Btn></main>}
+}
+
+function LineAuth(){
+  const [st,setSt]=useState({wait:!!LIFF_ID}),[err,setErr]=useState('');
+  useEffect(()=>{if(!LIFF_ID)return;(async()=>{try{await liff.init({liffId:LIFF_ID});setSt({me:liff.isLoggedIn()?await liff.getProfile():null})}catch(e){setSt({});setErr('LINEに接続できませんでした。LIFF IDと公開URLを確認して、再読み込みしてください。')}})()},[]);
+  if(!LIFF_ID)return <App/>;
+  if(st.me)return <App line={st.me}/>;
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">まなびペース</h1>
+    {st.wait?<p>確認中…</p>:<Btn onClick={()=>{try{liff.login({redirectUri:location.href})}catch(e){setErr('ログインを開始できませんでした。再読み込みしてください。')}}}>LINEでログイン</Btn>}
+    {err&&<p role="alert" className="text-sm font-bold">{err}</p>}</main>;
+}
+function App({line}){
+  const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false);
+  const blank={name:'',unit:'問',total:50,due:add(14),pri:2,daily:5};
+  const [f,setF]=useState(blank);
+  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){setErr(true)}},[s]);
+  useEffect(()=>{const h=()=>setS(v=>v.today.date===add(0)?v:refresh(v));document.addEventListener('visibilitychange',h);return()=>document.removeEventListener('visibilitychange',h)},[]);
+  const byId=id=>s.items.find(i=>i.id===id);
+  const tasks=s.today.tasks,doneN=tasks.filter(t=>t.done).length;
+  const future=simulate(s.items,s.mode,1,14,s.mode==='goal'?tasks.filter(t=>!t.done):[],s.events);
+
+  const apply=(task,log,sign)=>setS(v=>{
+    let d;
+    const items=v.items.map(i=>{
+      if(i.id!==task.id)return i;
+      if(sign<0){d=log;return {...i,done:i.done-log.dd,x:Math.max(0,i.x-log.dx),t:Math.max(0,i.t-log.dt)}}
+      let dd=0,dx=log.x,dt=log.t;
+      if(task.type==='new')dd=log.n;
+      else{const rx=Math.min(i.x,log.n),rt=Math.min(i.t,log.n-rx);dx-=rx;dt-=rt}
+      d={...log,dd,dx,dt};
+      return {...i,done:i.done+dd,x:i.x+dx,t:i.t+dt};
+    });
+    if(sign>0){const ratio=Math.min(1,log.n/Math.max(1,task.amount));/* 1日の予定を全部終えると合計100XP */
+      const others=v.today.tasks.filter(k=>k.done),used=others.reduce((a,k)=>a+(k.log.xp||0),0),len=v.today.tasks.length;
+      const full=ratio===1&&others.length===len-1&&others.every(k=>k.log.n>=k.amount);
+      d.xp=Math.max(0,full?100-used:Math.min(100-used,Math.floor(100*ratio/len)));d.coin=Math.round(50*ratio)}
+    const xp=Math.max(0,(v.xp||0)+sign*(d.xp??d.n*10+(d.x+d.t)*5));
+    const coins=(v.coins||0)+sign*(d.coin||0),miss=Math.max(0,(v.miss||0)+sign*(d.x+d.t));
+    let days=(v.days||[]).filter(x=>x!==add(0));
+    if(sign>0||v.today.tasks.filter(k=>k.done).length>1)days=[...days,add(0)];
+    return {...v,xp,coins,miss,days,items,today:{...v.today,tasks:v.today.tasks.map(k=>k.id===task.id&&k.type===task.type?{...k,done:sign>0,log:d}:k)}};
+  });
+  const replan=(patch,text)=>{setS(v=>refresh({...v,...patch}));setMsg(text)};
+  const [luck,setLuck]=useState(null);
+  const submit=()=>{
+    if(!f.name.trim()||!f.total||!f.daily||!f.due||f.due<=add(0))return setMsg('教材名、総量、目安、明日以降の期限を入れてください。');
+    replan({items:[...s.items,{...f,name:f.name.trim(),total:+f.total,daily:+f.daily,id:String(Date.now()),done:0,x:0,t:0}]},'登録して予定を組みました。');
+    setF(blank);setTab('今日');
+  };
+
+  useEffect(()=>{const h=()=>!LIFF_ID&&location.hash==='#owner-7k3m9q'&&setS(v=>({...v,isAdmin:true}));window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
+  useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
+  if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
+  if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
+  return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
+    <header className="flex items-end justify-between">
+      <h1 className="text-2xl font-black">{label(add(0))}</h1>
+      <span className="font-bold"><mark className="bg-[var(--mark)] text-[var(--ink)] px-1">{doneN}/{tasks.length} 完了</mark></span>
+    </header>
+    <Monster s={s} done={doneN} all={tasks.length}/>
+    <div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>
+    {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
+    {s.sample&&<Card className="text-sm">今はサンプルの教材が入っています。<button className="underline font-bold" onClick={()=>replan({items:[],sample:false,today:null,xp:0,days:[]},'サンプルを消しました。')}>消して自分の教材を登録</button></Card>}
+    {msg&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{msg}</p>}
+
+    <div hidden={tab!=='今日'} className="space-y-3"><Planner key={s.goal.text+s.goal.end} s={s} onApply={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items.filter(i=>!i.draft||i.done>0)),...items]}));setMsg('目標・予定・今日のタスクに反映しました。')}}/><Chat s={s} apply={plan=>{setS(v=>({...v,today:{...v.today,tasks:[...v.today.tasks.filter(t=>t.done),...plan]}}));setMsg('今日の予定を作戦どおりに入れ替えました。減らした分は明日以降に回ります。')}}/></div>
+    {tab==='今日'&&<>
+      {tasks.map(t=><Task key={t.id+t.type+t.done} task={t} item={byId(t.id)} onRecord={(k,l)=>apply(k,l,1)} onUndo={k=>apply(k,k.log,-1)}/>)}
+      {!tasks.length&&<Card>今日のタスクはありません。「教材」から登録できます。</Card>}
+      {tasks.length>0&&doneN===tasks.length&&<Card className="text-center space-y-2"><p className="text-2xl font-black">討伐完了！</p>
+        {(luck||s.luck?.date===add(0))?<p className="font-bold">{luck||s.luck.text}</p>:<Btn onClick={()=>{const text=pickOne(LUCK);setLuck(text);setS(v=>({...v,luck:{date:add(0),text}}))}}>ごほうびおみくじを引く</Btn>}</Card>}
+      <h2 className="pt-3 font-black">ピンチのとき(予定を組み直す)</h2>
+      <div className="grid grid-cols-2 gap-2">
+        <Btn onClick={()=>{setS(v=>({...v,mode:'even'}));setMsg('え、また遅れたんですか？笑 言い訳は「'+pickOne(EXCUSE)+'」ってことにしときますね。明日以降を均等に割り直しました。')}}>遅れました…</Btn>
+        <Btn ghost onClick={()=>setPick(!pick)}>科目を絞る</Btn>
+      </div>
+      {s.mode==='even'&&<button className="text-sm underline" onClick={()=>{setS(v=>({...v,mode:'goal'}));setMsg('1日の目安を基準にした予定に戻しました。')}}>目安ペースに戻す</button>}
+      {pick&&<Card className="space-y-3">
+        <p className="text-sm font-bold">続ける教材を選ぶ(外した教材は一時停止)</p>
+        {s.items.map(i=><label key={i.id} className="flex gap-3 items-center"><input type="checkbox" style={{width:22,height:22}} checked={!i.paused} onChange={()=>replan({items:s.items.map(j=>j.id===i.id?{...j,paused:!j.paused}:j)},'選んだ教材で予定を組み直しました。停止中の教材の期限は変わりません。')}/>{i.name}</label>)}
+      </Card>}
+    </>}
+
+    {tab==='予定'&&future.map(d=><Card key={d.date}>
+      <h2 className="font-black">{label(d.date)}</h2>
+      {evOn(s.events,d.date).map((e,n)=><p key={n} className="text-sm font-bold text-[var(--main)]">予定：{e.text}</p>)}
+      {d.tasks.map(t=>{const i=byId(t.id);return <div key={t.id+t.type} className="flex justify-between gap-2 text-sm py-1"><span>{t.type==='review'?'解き直し ':''}{i.name}{diff(d.date,i.due)<=0?'(期限超過)':''}</span><b className="shrink-0">{t.amount}{i.unit}</b></div>})}
+      {!d.tasks.length&&<p className="text-sm text-[var(--sub)]">予定なし</p>}
+    </Card>)}
+
+    {tab==='教材'&&<>
+      <Btn ghost onClick={()=>setS(v=>({...v,goal:null}))}>目標と予定を設定し直す</Btn>
+      {s.items.map(i=>{const need=Math.ceil((i.total-i.done)/Math.max(1,diff(add(0),i.due)));return <Card key={i.id}>
+        <div className="flex justify-between gap-2"><b>{i.name}{i.paused?'(冬眠中)':''}</b>
+          <button className="text-xs underline shrink-0" onClick={()=>del===i.id?replan({items:s.items.filter(j=>j.id!==i.id)},'削除しました。'):setDel(i.id)}>{del===i.id?'もう一度押して削除':'削除'}</button></div>
+        <div className="my-2 h-2 rounded bg-[var(--line)]"><div className="h-2 rounded bg-[var(--main)]" style={{width:100-i.done/i.total*100+'%'}}/></div>
+        <p className="text-xs">残りHP {i.total-i.done}/{i.total}{i.unit}、×{i.x} △{i.t}、期限 {label(i.due)}</p>
+        {need>i.daily&&<p className="text-xs font-bold">間に合わせるには1日{need}{i.unit}必要です(目安は{i.daily})。</p>}
+      </Card>})}
+      <Card className="space-y-3">
+        <h2 className="font-black">教材・課題を登録</h2>
+        <label className="block text-xs font-bold">教材名<input value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="例:物理のエッセンス"/></label>
+        <div className="grid grid-cols-2 gap-2">
+          <Num name="総量" v={f.total} set={v=>setF({...f,total:v})} max={99999}/>
+          <label className="text-xs font-bold">単位<select value={f.unit} onChange={e=>setF({...f,unit:e.target.value})}>{['問','ページ','語','年分'].map(u=><option key={u}>{u}</option>)}</select></label>
+          <Num name="1日の目安" v={f.daily} set={v=>setF({...f,daily:v})} max={9999}/>
+          <label className="text-xs font-bold">優先度<select value={f.pri} onChange={e=>setF({...f,pri:+e.target.value})}><option value="3">高</option><option value="2">中</option><option value="1">低</option></select></label>
+        </div>
+        <label className="block text-xs font-bold">提出期限<input type="date" min={add(1)} value={f.due} onChange={e=>setF({...f,due:e.target.value})}/></label>
+        <Btn onClick={submit}>登録する</Btn>
+      </Card>
+    </>}
+
+    {tab==='ガチャ'&&<Gacha s={s} setS={setS}/>}
+    {tab==='交流'&&<Social s={s} setS={setS}/>}
+    {tab==='プロフ'&&<Profile s={s} setS={setS}/>}
+
+    <nav className="fixed bottom-0 inset-x-0 bg-[var(--card)] border-t border-[var(--line)]" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
+      <div className="mx-auto max-w-md grid grid-cols-6 text-xs">{['今日','予定','教材','ガチャ','交流','プロフ'].map(n=><button key={n} onClick={()=>{setTab(n);setMsg('');window.scrollTo(0,0)}} className={'py-4 font-bold '+(tab===n?'text-[var(--main)] underline underline-offset-8 decoration-4':'text-[var(--sub)]')}>{n}</button>)}</div>
+    </nav>
+  </main>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Boundary><LineAuth/></Boundary>);
+</script></body></html>
