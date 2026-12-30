@@ -587,13 +587,13 @@ function App({line}){
       <h1 className="text-2xl font-black">{label(add(0))}</h1>
       <span className="font-bold"><mark className="bg-[var(--mark)] text-[var(--ink)] px-1">{doneN}/{tasks.length} 完了</mark></span>
     </header>
-    <Monster s={s} done={doneN} all={tasks.length}/>
+    {(tab==='今日'||tab==='予定')&&<Monster s={s} done={doneN} all={tasks.length}/>}
     <div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
     {s.sample&&<Card className="text-sm">今はサンプルの教材が入っています。<button className="underline font-bold" onClick={()=>replan({items:[],sample:false,today:null,xp:0,days:[]},'サンプルを消しました。')}>消して自分の教材を登録</button></Card>}
     {msg&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{msg}</p>}
 
-    <div hidden={tab!=='今日'} className="space-y-3"><Planner key={s.goal.text+s.goal.end} s={s} onApply={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items.filter(i=>!i.draft||i.done>0)),...items]}));setMsg('目標・予定・今日のタスクに反映しました。')}}/><Chat s={s} apply={plan=>{setS(v=>({...v,today:{...v.today,tasks:[...v.today.tasks.filter(t=>t.done),...plan]}}));setMsg('今日の予定を作戦どおりに入れ替えました。減らした分は明日以降に回ります。')}}/></div>
+    <div hidden={tab!=='今日'} className="space-y-3"><Planner key={s.goal.text+s.goal.end} s={s} onApply={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items.filter(i=>!i.draft||i.done>0)),...items]}));setMsg('目標・予定・今日のタスクに反映しました。')}}/></div>
     {tab==='今日'&&<>
       {tasks.map(t=><Task key={t.id+t.type+t.done} task={t} item={byId(t.id)} onRecord={(k,l)=>apply(k,l,1)} onUndo={k=>apply(k,k.log,-1)}/>)}
       {!tasks.length&&<Card>今日のタスクはありません。「教材」から登録できます。</Card>}
