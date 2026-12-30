@@ -139,6 +139,7 @@ function Badge({r,size=56}){
 }
 const TITLE_LIST=[['見習いハンター',()=>true,'最初から'],['三日坊主ブレイカー',s=>streak(s.days||[])>=3,'3日連続'],['×と和解した者',s=>(s.miss||0)>=10,'×△を合計10個'],['締切を見切る者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['SSRに愛された者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['アオルを黙らせた者',s=>percent(s.items)>=100,'目標100％']];
 function Profile({s,setS}){
+  const [sure,setSure]=useState(false);
   const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>t[1](s)).map(t=>t[0]),title=s.title||open[0];
   return <>
     <div className="rounded-3xl p-2" style={{background:`linear-gradient(135deg,${r.c1},${r.c2},${r.c1},${r.c2})`,boxShadow:r.n>=9?`0 0 24px ${r.c2}`:'4px 4px 0 var(--line)'}}>
@@ -158,6 +159,11 @@ function Profile({s,setS}){
       <label className="block text-xs font-bold">自己紹介<textarea rows="3" maxLength="200" value={s.bio||''} onChange={e=>setS(v=>({...v,bio:e.target.value}))}/></label>
       <label className="block text-xs font-bold">お気に入りの称号<select value={title} onChange={e=>setS(v=>({...v,title:e.target.value}))}>{open.map(t=><option key={t}>{t}</option>)}</select></label>
       {TITLE_LIST.filter(t=>!open.includes(t[0])).map(t=><p key={t[0]} className="text-xs text-[var(--sub)]">未獲得：{t[0]}({t[2]})</p>)}
+    </Card>
+    <Card className="space-y-2"><h2 className="font-black">目標を最初からやり直す</h2>
+      <p className="text-xs">目標・教材・予定・今日のタスクを消します。XP、コイン、フレンドは残ります。</p>
+      <Btn ghost onClick={()=>{if(!sure)return setSure(true);setS(v=>refresh({...v,goal:null,items:[],events:[],today:null,mode:'goal',sample:false}));window.scrollTo(0,0)}}>{sure?'もう一度押すとリセット':'目標をリセット'}</Btn>
+      {sure&&<button className="block text-xs underline" onClick={()=>setSure(false)}>やめる</button>}
     </Card>
     <Card><h2 className="mb-2 font-black">ランク一覧</h2>
       <div className="grid grid-cols-3 gap-2 text-center text-xs">{RANKS.map(k=><div key={k.n} className={'rounded-xl py-1 '+(k.n===r.n?'bg-[var(--mark)]':'')}><div className="flex justify-center"><Badge r={k} size={82}/></div><b className="block">{k.name}</b>{k.need}XP</div>)}</div>
