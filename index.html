@@ -37,6 +37,7 @@ const {useState,useEffect}=React;
 /* ここを自分の値に書き換える */
 const LIFF_ID='2013499082-TLn6VwfX'; // 例 '1234567890-AbcdEfgh'（空欄ならお試しモード）
 const ADMIN_IDS=[]; // 管理者のLINEユーザーID（U…）
+const AI_URL='https://manabi-ai.xiongfeixiatian0.workers.dev'; // 予定を考えるCloudflare Worker
 const KEY='manabi-pace-v1';
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
@@ -397,8 +398,10 @@ function Setup({s,finish}){
   const make=async events=>{
     setStep(4);
     let items;
-    try{const ai=await getSample();if(!ai)throw 0;
-      const r=await ai.json('高校生の目標達成の計画。目標は勉強以外(運動、趣味、制作など)のこともある。期限、1日に使える分、部活や塾などの予定をすべて考慮し、毎日こなせる量にする。JSONだけ返す:{"items":[{"name":"内容","unit":"短い単位","total":整数,"pri":1から3}]}。1〜5個。無理のない量で、健康を害する内容は入れない。'+JSON.stringify({今日:add(0),期限:g.end,目標:g.text,'1日の分':g.min,予定:events}),{cache:false});
+    try{const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
+      const res=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,body:JSON.stringify({goal:g.text,today:add(0),end:g.end,min:g.min,events})});
+      if(!res.ok)throw 0;
+      const r=await res.json();clearTimeout(timer);
       items=(r.items||[]).slice(0,5).filter(i=>i.name&&+i.total>=1).map((i,n)=>({id:Date.now()+'-'+n,name:String(i.name),unit:String(i.unit||'回'),total:Math.round(+i.total),done:0,due:g.end,pri:[1,2,3].includes(+i.pri)?+i.pri:2,daily:1,x:0,t:0}));
     }catch(e){}
     setByAI(!!items?.length);setPlan(items?.length?items:planByRule(g,events));
@@ -407,7 +410,7 @@ function Setup({s,finish}){
     v=String(v).trim(); if(!v)return; setText('');
     if(step===0){setG({...g,text:v});say(v,'ふーん。いつまでにやるんですか？');setStep(1)}
     else if(step===1){const end=({'2週間後':add(14),'1か月後':add(30),'3か月後':add(90)})[v]||v;if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<=add(0))return say(v,'明日以降の日付を選んでください。');setG({...g,end});say(label(end)+'まで','1日に何分使えます？');setStep(2)}
-    else if(step===2){const min=Math.min(720,parseInt(v,10));if(!(min>0))return say(v,'分の数字で教えてください。');setG({...g,min});say(min+'分','部活や塾は？タップで追加して「これで決定」。「習い事 水金」と入力もできます。');setStep(3)}
+    else if(step===2){const min=Math.min(720,parseInt(v,10));if(!(min>0))return say(v,'分の数字で教えてください。');setG({...g,min});say(min+'分','（目標と予定はAIに送って考えます）部活や塾は？タップで追加して「これで決定」。「習い事 水金」と入力もできます。');setStep(3)}
     else if(step===3){
       if(v==='これで決定'){say(v,'はい、毎日の予定を考えました。どうせ守れないでしょうけど笑');make(ev);return}
       const m=v.match(/^(.+?)[\s　]*[（(]?([日月火水木金土]+)曜?[）)]?$/);
