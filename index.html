@@ -8,6 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
 :root{--bg:#fff3b8;--card:#fff;--ink:#24134a;--sub:#6b5b8a;--line:#24134a;--main:#7a2ff0;--on:#fff;--mark:#8dffcf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121530;--card:#1c2044;--ink:#eef0ff;--sub:#a4aad0;--line:#343a68;--main:#9aa4ff;--on:#121530;--mark:#7a6a00;color-scheme:dark}}
@@ -34,7 +35,7 @@ textarea,input,select{background:var(--bg);color:var(--ink);border:1px solid var
 <script type="text/babel">
 const {useState,useEffect}=React;
 /* ここを自分の値に書き換える */
-const LIFF_ID=''; // 例 '1234567890-AbcdEfgh'（空欄ならお試しモード）
+const LIFF_ID='2013499082-TLn6VwfX'; // 例 '1234567890-AbcdEfgh'（空欄ならお試しモード）
 const ADMIN_IDS=[]; // 管理者のLINEユーザーID（U…）
 const KEY='manabi-pace-v1';
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
