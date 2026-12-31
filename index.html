@@ -325,9 +325,24 @@ const CHARAS=[
 /* イベント限定プロフィール画像。index.html と同じ場所に画像ファイルを置く(正方形がおすすめ) */
 const EV_IMG={'🎅':['サンタ','ev-santa.png'],'🎄':['ツリー','ev-tree.png'],'🎍':['お正月','ev-newyear.png'],'🎃':['ハロウィン','ev-halloween.png'],'🐰':['うさぎ','ev-rabbit.png'],'🌸':['さくら','ev-sakura.png'],'🎆':['花火','ev-hanabi.png'],'⛄':['雪だるま','ev-snowman.png']};
 const evName=k=>EV_IMG[k]?.[0]||k;
+/* 豪華イラスト(画像ファイルがないときに表示)。[背景の明るい色, 暗い色, 絵柄] */
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const EV_ART={
+'🎅':['#ff5a5a','#5c0014',C(50,57,19,'#ffd9b8')+P('M30 62Q50 98 70 62Q50 74 30 62','#fff')+P('M29 45Q45 8 76 34L71 45Z','#e3142c')+'<rect x="27" y="41" width="46" height="9" rx="4" fill="#fff"/>'+C(77,35,6,'#fff')+C(43,56,2.5,'#321')+C(57,56,2.5,'#321')+C(50,63,4,'#ff8f8f')],
+'🎄':['#1fbf75','#032b1d',P('M50 20L68 44H59L75 63H65L80 80H20L35 63H25L41 44H32Z','#0f8a4b')+P('M50 11l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z','#ffe14d')+C(43,41,3,'#ff4d6d')+C(58,54,3,'#ffd23f')+C(40,64,3,'#4cc9f0')+C(61,72,3,'#ff4d6d')+C(34,74,3,'#fff')],
+'🎍':['#ffb03a','#8a0f1e',C(50,40,22,'#ff3b30')+P('M31 80V36l12-6v50zM44 80V24l12-7v63zM57 80V42l12-6v44z','#2fa84f')+P('M31 36l12-6v7zM44 24l12-7v9zM57 42l12-6v7z','#d9f99d')+P('M26 64H74L70 84H30Z','#b7791f')+P('M27 70h46v4H27z','#ffe08a')],
+'🎃':['#a855f7','#14042b',C(72,26,10,'#fff3a0')+C(39,59,20,'#f97316')+C(61,59,20,'#f97316')+C(50,59,21,'#fb8c1e')+P('M47 39l2-12 8 2-3 11z','#3f7d20')+P('M35 55l7-10 6 10zM52 55l6-10 7 10zM33 66q17 18 34 0l-8 3-4-4-5 5-5-5-4 4z','#2b0a00')],
+'🐰':['#8ee3ff','#4c3fa8',P('M39 48C24 20 34 8 42 18q7 12 6 28zM61 48C76 20 66 8 58 18q-7 12-6 28z','#fff')+P('M40 42q-10-23-3-21 6 4 7 20zM60 42q10-23 3-21-6 4-7 20z','#ffa6c9')+C(50,61,22,'#fff')+C(42,58,3,'#c0164f')+C(58,58,3,'#c0164f')+C(50,66,3,'#ff7aa8')+C(37,67,4,'#ffc2d6')+C(63,67,4,'#ffc2d6')],
+'🌸':['#ffd1e8','#b0286f',[0,72,144,216,288].map(a=>`<path transform="rotate(${a} 50 50)" d="M50 50C28 38 34 16 46 17L50 23 54 17C66 16 72 38 50 50" fill="#fff0f7" stroke="#ff6fae"/>`).join('')+C(50,50,7,'#ffd23f')],
+'🎆':['#2b4cd8','#030520',[[50,42,28,'#ffd23f'],[30,66,17,'#ff5fa2'],[71,68,18,'#4cf0d0']].map(([x,y,r,f])=>[...Array(12)].map((_,i)=>{const a=i*Math.PI/6,c=Math.cos(a),n=Math.sin(a);return `<path d="M${x+c*r*.3} ${y+n*r*.3}L${x+c*r} ${y+n*r}" stroke="${f}" stroke-width="2.5" stroke-linecap="round"/>`+C(x+c*r*1.18,y+n*r*1.18,1.6,'#fff')}).join('')).join('')],
+'⛄':['#b8e8ff','#1d4e89',C(50,68,19,'#fff')+C(50,41,14,'#fff')+P('M37 30h26v-4h-6V13H43v13h-6z','#1b1b33')+P('M36 51q14 8 28 0v7q-14 8-28 0z','#e3142c')+C(45,39,2,'#222')+C(55,39,2,'#222')+P('M50 43l15 3-15 3z','#f97316')+C(50,66,2.5,'#222')+C(50,75,2.5,'#222')]};
+const evArt=k=>{const [a,b,m]=EV_ART[k];
+  const rays=[...Array(12)].map((_,i)=>`<path transform="rotate(${i*30} 50 50)" d="M50 50L44 -5H56Z" fill="#fff" opacity=".13"/>`).join('');
+  const stars=[[18,28],[81,48],[24,80],[76,81],[68,14],[14,55]].map(([x,y])=>P(`M${x} ${y-6}l1.5 4.5 4.500 1.5-4.500 1.5-1.5 4.5-1.5-4.500-4.500-1.5 4.500-1.5z`,'#fff7c2')).join('');
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="b"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient><linearGradient id="g" x2="1" y2="1"><stop stop-color="#fff6bf"/><stop offset=".35" stop-color="#e8a600"/><stop offset=".6" stop-color="#fff1a0"/><stop offset="1" stop-color="#a36b00"/></linearGradient></defs><rect width="100" height="100" fill="url(#b)"/>${rays}${m}${stars}<circle cx="50" cy="50" r="46.500" fill="none" stroke="url(#g)" stroke-width="7"/><circle cx="50" cy="50" r="42" fill="none" stroke="#fff6bf" stroke-width="1" stroke-dasharray="1 4"/></svg>`)};
 function EvImg({k,size}){
   const [ng,setNg]=useState(false),img=EV_IMG[k];
-  return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--mark)]" style={{width:size,height:size,fontSize:size*.62}}>{img&&!ng?<img src={img[1]} alt="" onError={()=>setNg(true)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:k}</span>;
+  return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--mark)]" style={{width:size,height:size,fontSize:size*.62}}>{img?<img src={ng?evArt(k):img[1]} alt="" onError={()=>setNg(true)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:k}</span>;
 }
 function Chara({id,size=80}){
   if(String(id).startsWith('ev:'))return <EvImg key={id} k={String(id).slice(3)} size={size}/>;
@@ -681,15 +696,17 @@ function Social({s,setS}){
       <Card className="space-y-2"><IdRow id={s.pid}/><Btn ghost onClick={copyCard}>自分のプロフカードをコピー</Btn>
         <input aria-label="フレンドIDかプロフカード" placeholder="フレンドID or プロフカード" value={input} onChange={e=>setInput(e.target.value)}/><Btn onClick={addFriend}>フレンドを追加</Btn>
         <p className="text-xs">IDだけでは相手の情報は届きません。プロフカードを貼ると表示されます。</p></Card>
-      {friends.map(f=><Card key={f.id} className="flex items-center justify-between gap-2"><b className="min-w-0 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn></Card>)}
+      <h2 className="font-black">フレンド一覧（{friends.length}人）</h2>
+      {!friends.length&&<Card className="text-sm">まだフレンドがいません。</Card>}
+      {friends.map(f=><Card key={f.id} className="flex items-center gap-3">{(CHARAS.some(c=>c.id===f.avatar)||String(f.avatar).startsWith('ev:'))?<Chara id={f.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}<b className="min-w-0 flex-1 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn></Card>)}
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
       {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
-      {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2">
+      {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
         <b className="w-8 shrink-0 text-center">{n+1}位</b>
         {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
         <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
-        {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}
+        {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}</button>
       </Card>)}
     </>}
     {view==='対戦'&&(!room?<Card className="space-y-2"><p className="text-xs">お試し版：ルームはこの端末内だけで、相手の端末とは同期しません。</p>
@@ -703,9 +720,10 @@ function Social({s,setS}){
           {!friends.length&&<p className="text-sm">先にフレンドを追加してください。</p>}</Card>
         <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
           <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
-    {who&&<div role="dialog" aria-label="フレンドのプロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
+    {who&&<div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
+      {(CHARAS.some(c=>c.id===who.avatar)||String(who.avatar).startsWith('ev:'))&&<div className="flex justify-center"><Chara id={who.avatar} size={120}/></div>}
       {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
-      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
+      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].filter(([k,v])=>!/^g\d+$/.test(who.id)||(k!=='ID'&&v!=null&&v!=='')).map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
       <Btn onClick={()=>setWho(null)}>閉じる</Btn></Card></div>}
   </>;
 }
