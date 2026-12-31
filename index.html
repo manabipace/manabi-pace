@@ -948,7 +948,7 @@ function Social({s,setS}){
       {friends.map(f=><Card key={f.id} className="space-y-2"><Person p={f} onClick={()=>setWho(f)}/>{LIFF_ID&&<Btn ghost onClick={()=>setTalk(f)}>話す</Btn>}</Card>)}
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','累計','今シーズン'],scope,setScope)}
-      {scope==='累計'&&<p className="text-xs">{world===null?'読み込み中…':why?'取得できませんでした（エラー：'+why+'）':'累計XPの上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
+      {scope==='累計'&&<p className="text-xs">{world===null?'読み込み中…':why?'取得できませんでした（エラー：'+why+'）':'累計XPの上位50人。アプリを使うと自動で参加し、ユーザー名とXPが全員に公開されます。'}</p>}
       {isSeason&&<p className="text-xs">{season===null?'読み込み中…':season===false?'今季ランキングを取得できませんでした。'+why:`${seasonInfo().label}（${seasonInfo().range}）に獲得したXPの上位50人。シーズンが切り替わると、上位3名に限定称号を配ります。`}</p>}
       {isSeason&&season&&!rank.length&&<Card className="text-sm">まだ今季のXPを獲得した人がいません。</Card>}
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
@@ -1086,7 +1086,7 @@ const TUTORIAL=[
   ['surprised','ランク','ブロンズから始まってGODが一番上。全部ふつうで毎日こなして、GODまで1年かかりますよ。三日坊主さんには無理かも笑'],
   ['start','ガチャ','100コインで1回。ごほうびの券やキャラが当たります。キャラは「プロフ」で写真にできます。'],
   ['start','交流','フレンドはIDかプロフカードで申請して、相手が承認すると成立。「話す」でチャットできます。「対戦」はルームを作って、期間中にタスクを完了して得たXPを競います。'],
-  ['surprised','ランキング','「累計」と「今シーズン」があります。シーズンが終わると今季の上位3名に限定称号。参加するには、一度「累計」を開いてくださいね。'],
+  ['surprised','ランキング','「累計」と「今シーズン」があります。シーズンが終わると今季の上位3名に限定称号。LINEでログインすると自動で参加して、名前とXPが全員に公開されますよ。'],
   ['start','プロフ','名前、写真、自己紹介、称号はここ。称号は条件を達成すると増えます。ログアウトもここです。'],
   ['cry','目標をリセット','「教材」の一番上の「目標と予定を設定し直す」で作り直し。全部消したいなら「プロフ」の下の「目標をリセット」。XPとコインは残ります。'],
   ['panic','クレーム・リクエスト','「プロフ」の下の「運営へのリクエスト・クレーム」から送れます。ボクへの悪口も届きますからね？'],
@@ -1151,7 +1151,7 @@ function App({line}){
   useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp]);
   useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
-    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v)},d=await api('/sync',body);
+    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'},d=await api('/sync',body);
     setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
