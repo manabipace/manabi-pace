@@ -284,6 +284,7 @@ function Profile({s,setS,go}){
       <label className="block text-xs font-bold">お気に入りの称号<select value={title} onChange={e=>setS(v=>({...v,title:e.target.value}))}>{open.map(t=><option key={t}>{t}</option>)}</select></label>
       <div className="space-y-2">{TITLE_LIST.filter(t=>t[0]!=='管理者'||s.isAdmin).map(t=>{const has=open.includes(t[0]);return <div key={t[0]} className="flex items-center justify-between gap-2"><TitlePlate name={t[0]} locked={!has}/><span className="text-[10px] text-[var(--sub)]">{has?'獲得済み':t[2]}</span></div>})}</div>
     </Card>
+    {LIFF_ID&&<Feedback/>}
     <Card className="space-y-2"><h2 className="font-black">目標を最初からやり直す</h2>
       <p className="text-xs">目標・教材・予定・今日のタスクを消します。XP、コイン、フレンドは残ります。</p>
       <Btn ghost onClick={()=>{if(!sure)return setSure(true);setS(v=>refresh({...v,goal:null,items:[],events:[],today:null,mode:'goal',sample:false}));window.scrollTo(0,0)}}>{sure?'もう一度押すとリセット':'目標をリセット'}</Btn>
@@ -728,26 +729,52 @@ function ToBrowser(){
     <p className="text-sm">ブラウザで開きます。開かないときは下のボタンを押してください。開いた先で「LINEでログイン」が出たら、もう一度ログインしてください。</p><Btn onClick={open}>ブラウザで開く</Btn></main>;
 }
 const api=async(path,body)=>{const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),...body})});if(!r.ok)throw r.status;return r.json()};
+function Feedback(){
+  const [kind,setKind]=useState('称号'),[text,setText]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
+  const send=async()=>{if(!text.trim())return setNote('内容を入力してください。');setBusy(true);
+    try{await api('/feedback',{kind,text});setText('');setNote('運営に送りました。')}catch(e){setNote(e===429?'送れるのは24時間で5件までです。':'送れませんでした。一度ログアウトして入り直してください。')}setBusy(false)};
+  return <Card className="space-y-2"><h2 className="font-black">運営へのリクエスト・クレーム</h2>
+    <p className="text-xs">LINEの名前と一緒に運営に届きます。</p>
+    <label className="block text-xs font-bold">種類<select value={kind} onChange={e=>setKind(e.target.value)}>{['称号','アイコン','機能','クレーム','その他'].map(k=><option key={k}>{k}</option>)}</select></label>
+    <textarea aria-label="内容" rows="4" maxLength="500" value={text} onChange={e=>setText(e.target.value)} placeholder="例：こんな称号が欲しい"/>
+    <Btn onClick={()=>busy||send()}>{busy?'送信中…':'送る'}</Btn>{note&&<p role="status" className="text-sm font-bold">{note}</p>}</Card>;
+}
 function Admin(){
   const [d,setD]=useState(null),[sel,setSel]=useState([]),[f,setF]=useState({coins:'',xp:'',title:'',mult:2,hours:24}),[note,setNote]=useState('');
   const call=async(body,done)=>{try{setD(await api('/admin',body));setNote(done||'')}catch(e){setNote('失敗しました（'+e+'）。一度ログアウトして入り直してください。')}};
   useEffect(()=>{call({action:'list'})},[]);
   const [c,setC]=useState({name:'',title:'',icon:'',coins:0,xp:0,goal:0,start:add(0),stop:add(7)});
-  const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
   const ci=(k,l,type='text')=><label className="block text-xs font-bold">{l}<input type={type} value={c[k]} onChange={e=>setC({...c,[k]:e.target.value})}/></label>;
+  const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
+  const [tl,setTl]=useState([]),[busy,setBusy]=useState(false);
+  const evT=[...new Set([...PRE.map(x=>x[1]),...(d?.camps||[]).map(x=>x.title).filter(Boolean)])];
+  const boxes=(head,list)=><div><p className="text-xs font-bold">{head}</p><div className="grid grid-cols-2 gap-1">{list.map(t=><label key={t} className="flex items-center gap-2 text-sm"><input type="checkbox" style={{width:20,height:20}} checked={tl.includes(t)} onChange={()=>setTl(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}/><span className="break-all">{t.replace('icon:','')}</span></label>)}</div></div>;
+  const many=async(action,done)=>{setBusy(true);try{
+    const list=action==='revoke'?tl.filter(t=>t!=='蒼き新星'):tl;
+    if(action==='give'&&(+f.coins||+f.xp))await api('/admin',{action,uids:sel,coins:f.coins,xp:f.xp});
+    for(const title of list)await api('/admin',{action,uids:sel,title});
+    setTl([]);setF(v=>({...v,coins:'',xp:''}));await call({action:'list'},done);
+  }catch(e){setNote('途中で失敗しました（'+e+'）。ユーザー側の反映を確認してから、やり直してください。')}setBusy(false)};
   const inp=(k,l)=><label className="block text-xs font-bold">{l}<input type="number" min="0" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>;
   const need=fn=>()=>sel.length?fn():setNote('先にユーザーを選んでください。');
   if(!d)return <Card>{note||'読み込み中…'}</Card>;
   return <>
     {note&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{note}</p>}
     <Card className="text-sm font-bold">{[['登録',()=>true],['24時間以内',u=>Date.now()-new Date((u.seen||'').replace(' ','T')+'Z')<864e5],['7日以内',u=>Date.now()-new Date((u.seen||'').replace(' ','T')+'Z')<6048e5],['BAN中',u=>u.banned]].map(([k,fn])=>k+' '+d.users.filter(fn).length+'人').join('　')}</Card>
+    <Card className="space-y-3"><h2 className="font-black">届いたコメント（{(d.fb||[]).length}件）</h2>
+      <button className="text-sm underline" onClick={()=>call({action:'list'},'更新しました。')}>更新する</button>
+      {(d.fb||[]).map(m=>{const u=d.users.find(x=>x.uid===m.uid);return <div key={m.id} className="border-b border-[var(--line)] pb-2 text-sm"><p className="text-xs font-bold">[{m.kind}] {u?.name||'名無し'}（LINE：{m.name}） {new Date(m.at).toLocaleString('ja-JP')}</p><p className="whitespace-pre-wrap break-all">{m.body}</p>
+        <button className="mr-4 underline" onClick={()=>{setSel([m.uid]);setNote((u?.name||m.name)+'さんを選択しました。下の「配布」から贈れます。')}}>この人を選択</button><button className="underline" onClick={()=>call({action:'fbdel',id:m.id},'削除しました。')}>削除</button></div>})}
+      {!(d.fb||[]).length&&<p className="text-sm">まだありません。</p>}</Card>
     <Card className="space-y-2"><h2 className="font-black">ユーザー（{sel.length}人選択中）</h2>
       <button className="text-sm underline" onClick={()=>setSel(sel.length===d.users.length?[]:d.users.map(u=>u.uid))}>全員を選択／解除</button>
       {d.users.map(u=><label key={u.uid} className="flex items-center gap-3 text-sm"><input type="checkbox" style={{width:22,height:22}} checked={sel.includes(u.uid)} onChange={()=>setSel(sel.includes(u.uid)?sel.filter(i=>i!==u.uid):[...sel,u.uid])}/><span className="break-all">{u.banned?'⛔ ':''}<b>{u.name||'名無し'}</b>（LINE：{u.line_name||'未取得'}）<br/>{u.xp}XP　🪙{u.coins}　学習{u.days??'-'}日　連続{u.streak??'-'}日　教材{u.items??'-'}　達成{u.pct??'-'}%<br/>最終利用 {u.seen?new Date(u.seen.replace(' ','T')+'Z').toLocaleString('ja-JP'):'未取得'}</span></label>)}
     </Card>
     <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
-      <label className="block text-xs font-bold">称号<select value={f.title} onChange={e=>setF({...f,title:e.target.value})}><option value="">なし</option>{[...new Set([...TITLE_LIST.map(t=>t[0]),...(d.camps||[]).map(x=>x.title).filter(Boolean)])].filter(t=>t!=='管理者').map(t=><option key={t}>{t}</option>)}</select></label>
-      <Btn onClick={need(()=>call({action:'give',uids:sel,coins:f.coins,xp:f.xp,title:f.title},sel.length+'人に配布しました。'))}>選んだ人に配布</Btn> <Btn ghost onClick={need(()=>f.title&&f.title!=='蒼き新星'?call({action:'revoke',uids:sel,title:f.title},'剥奪しました。'):setNote('剥奪する称号を選んでください（蒼き新星は不可）。'))}>選んだ称号を剥奪</Btn></Card>
+      {boxes('称号（複数選べます）',TITLE_LIST.map(t=>t[0]).filter(t=>t!=='管理者'))}
+      {boxes('イベント限定称号',evT)}
+      {boxes('イベント限定アイコン',['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i))}
+      <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・アイコンを剥奪</Btn></Card>
     <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
       <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
       {ci('name','イベント名')}{ci('title','報酬の称号')}
@@ -809,8 +836,8 @@ function App({line}){
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
       const fresh=d.gifts.filter(g=>!(c.claimed||[]).includes(g.id));
-      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>g.revoke?{...a,got:(a.got||[]).filter(t=>t!==g.title),revoked:[...new Set([...(a.revoked||[]),g.title])],title:a.title===g.title?'':a.title,claimed:[...(a.claimed||[]),g.id]}:({...a,revoked:(a.revoked||[]).filter(t=>t!==g.title),coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
-      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&'称号「'+g.title+'」'].filter(Boolean).join('、')).join('／'));
+      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>String(g.title||'').startsWith('icon:')?((id)=>({...a,coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,chars:g.revoke?(a.chars||[]).filter(c=>c!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]}))('ev:'+g.title.slice(5)):g.revoke?{...a,got:(a.got||[]).filter(t=>t!==g.title),revoked:[...new Set([...(a.revoked||[]),g.title])],title:a.title===g.title?'':a.title,claimed:[...(a.claimed||[]),g.id]}:({...a,revoked:(a.revoked||[]).filter(t=>t!==g.title),coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
+      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'アイコン'+g.title.slice(5):'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
       await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
     }
   }catch(e){}finally{busy=false}};sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
