@@ -31,6 +31,10 @@ textarea,input,select{background:var(--bg);color:var(--ink);border:1px solid var
 @keyframes fh{0%{opacity:.85}}@keyframes dr{from{transform:translateY(-80vh)}}@keyframes ft{50%{transform:translateY(-14px) rotate(4deg)}}
 @keyframes jo{0%{transform:scale(1.35)}30%{transform:rotate(-16deg)}60%{transform:rotate(12deg)}}@keyframes sl{from{transform:scale(4);opacity:0}}@keyframes fp{from{transform:perspective(600px) rotateY(90deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.rays,.twinkle,.drop,.float,.jolt,.slam,.flip{animation:none}.ring,.burst,.fall,.flash{display:none}}
+/* 称号プレートの光沢スイープ */
+@keyframes titleSweep{0%{transform:translateX(-140%) skewX(-22deg)}55%,100%{transform:translateX(240%) skewX(-22deg)}}
+.title-shine::after{content:"";position:absolute;inset:-40% 0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:titleSweep 3.2s ease-in-out infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.title-shine::after{animation:none;display:none}}
 /* まなびペースの部品 */
 :root{--bg:#f1effc;--card:#fff;--ink:#241c52;--sub:#6e6794;--line:#e2def5;--main:#6a3fe0;--on:#fff;--mark:#d5fbe9}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121230;--card:#1d1c42;--ink:#efedff;--sub:#aba6d0;--line:#353268;--main:#a58bff;--on:#121230;--mark:#1f5446}}
@@ -44,6 +48,11 @@ body[data-tab="ガチャ"] .card b[style],body[data-tab="ガチャ"] summary[sty
 body[data-tab="交流"]{--bg:#e3f7ef;--card:#fff;--ink:#123c33;--sub:#56796f;--line:#bfe6d6;--main:#07a862;--on:#fff;--mark:#c9f4df;color-scheme:light;background:linear-gradient(#cfeeff,#e3f7ef 45%) fixed;min-height:100vh}
 body[data-tab="交流"] .card{border-width:0;border-radius:26px;box-shadow:0 6px 18px #0b6b4a1f}
 body[data-tab="交流"] button.rounded-xl{border-radius:999px}
+/* 透明感 */
+body:not([data-tab="ガチャ"]):not([data-tab="交流"]){background:radial-gradient(circle at 100% 0%,#c9a6ff40,transparent 45%),radial-gradient(circle at 0% 60%,#7de8ff33,transparent 50%),var(--bg);background-attachment:fixed;min-height:100vh}
+body .card{background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid #ffffff55;border-radius:28px;box-shadow:0 10px 30px #3b2a8014}
+body .hero{border-radius:32px}
+body nav>div{background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #ffffff80;box-shadow:0 12px 32px #1f165030}
 </style></head><body><div id="root"></div>
 <script type="text/babel">
 const {useState,useEffect}=React;
@@ -151,40 +160,74 @@ function Badge({r,size=56}){
       <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===8?'GOD':'I'.repeat(r.div)}</text></g>}
   </svg>;
 }
-const TITLE_LIST=[['見習いハンター',()=>true,'最初から'],['三日坊主ブレイカー',s=>streak(s.days||[])>=3,'3日連続'],['討伐の鬼',s=>(s.xp||0)>=1000,'累計1000XP'],['締切を見切る者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['SSRに愛された者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['アオルを黙らせた者',s=>percent(s.items)>=100,'目標100％']];
-function Home({s,tasks}){
-  const days=s.days||[],left=tasks.filter(t=>!t.done).length;
-  return <><section className="hero p-5 space-y-4">
-      <div className="flex items-center justify-between"><h2 className="text-lg font-black">⚔️ 今日のクエスト</h2><b className="rounded-full bg-white/15 px-4 py-1 text-sm text-[#ffd86b]">{!tasks.length?'敵なし':left?'残り'+left+'体':'全滅！'}</b></div>
-      <button className="flex w-full flex-wrap justify-center gap-2" aria-label="今日のタスクへ移動" onClick={()=>document.getElementById('tasks')?.scrollIntoView({behavior:'smooth'})}>
-        {tasks.map(t=><span key={t.id+t.type} className={'flex h-16 w-16 items-center justify-center rounded-2xl text-3xl '+(t.done?'bg-[#7fe0c4]/30 rotate-6':'bg-white/15 -rotate-3')}>{t.done?'💥':'👾'}</span>)}</button>
-      {tasks.length>0&&<button className="w-full rounded-full bg-white py-4 font-black text-[#2a1c6b]" onClick={()=>document.getElementById('tasks')?.scrollIntoView({behavior:'smooth'})}>{left?'▶ 討伐をはじめる':'🎉 今日の戦果を見る'}</button>}
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％']];
+const XpBar=({xp})=>{const r=rankOf(xp);return <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(r.next?(xp-r.need)/(r.next-r.need)*100:100)+'%'}}/></div>};
+function Home({s,tasks,go}){
+  const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
+  let best=0,run=0,prev=null;[...days].sort().forEach(d=>{run=prev&&diff(prev,d)===1?run+1:1;prev=d;best=Math.max(best,run)});
+  return <><section className="hero p-6 space-y-3">
+      <p className="text-xs font-black tracking-[.3em] text-[#7fe0c4]">CURRENT RANK</p>
+      <div className="flex items-center gap-3"><b className="rounded-full bg-white/15 px-5 py-2 text-3xl">Lv.{r.n+1}</b><p className="text-sm font-bold">{r.next?`次のレベルまであと ${r.next-xp} XP`:'最高レベルです'}</p></div>
+      <XpBar xp={xp}/><p className="flex justify-between text-xs font-bold"><span>{xp}{r.next?' / '+r.next:''} XP</span><span className="text-[#ffd86b]">{!tasks.length?'敵なし':left?'残り'+left+'体':'全滅！'}</span></p>
+      <button className="w-full rounded-full bg-white py-4 font-black text-[#2a1c6b]" onClick={()=>document.getElementById('tasks')?.scrollIntoView({behavior:'smooth'})}>{left||!tasks.length?'▶ 討伐をはじめる':'🎉 今日の戦果を見る'}</button>
     </section>
-    <Card>
-        <p className="font-black">パンダの足あと　<b className="text-3xl text-[#e09a12]">{streak(days)}</b> 日連続</p>
-        <div className="mt-1 flex justify-between">{[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=add(n),ok=days.includes(d);return <span key={n} className="text-center text-[10px] font-bold">
-          <span className={'mb-1 flex h-10 w-10 items-center justify-center rounded-2xl text-xl '+(ok?'bg-[#ffe7ad]':'bg-[var(--bg)]')+(n%2?' rotate-6':' -rotate-6')}><span style={ok?{}:{filter:'grayscale(1)',opacity:.2}}>🐾</span></span>{n?WD[new Date(d+'T00:00').getDay()]:'今日'}</span>})}</div>
+    <Card className="space-y-3">
+      <div className="flex items-center gap-3"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--mark)] text-2xl">🔥</span>
+        <p className="flex-1 font-black"><b className="text-3xl text-[#e09a12]">{streak(days)}</b> 日連続</p>
+        <p className="rounded-full bg-[var(--bg)] px-3 py-2 text-center text-[10px] font-bold">最長<b className="block text-xl">{best}</b>日</p></div>
+      <div className="flex justify-between">{[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=add(n),ok=days.includes(d);return <span key={n} className="text-center text-[10px] font-bold">
+        <span className={'mb-1 flex h-9 w-9 items-center justify-center rounded-full text-base font-black '+(ok?'bg-[#eab64d] text-white':'bg-[var(--bg)]')+(n?'':' ring-4 ring-[var(--line)]')}>{ok?'✓':''}</span>{WD[new Date(d+'T00:00').getDay()]}</span>})}</div>
     </Card>
+    <div className="grid grid-cols-2 gap-3">{[['ガチャ','ごほうびガチャ','キャラを集めよう','#6a3fe0,#c56cf0'],['交流','みんなと交流','フレンドと競う','#e09a12,#f07a3a']].map(([t,a,b,c])=>
+      <button key={t} onClick={()=>go(t)} className="rounded-3xl p-4 text-left text-white shadow-lg" style={{background:`linear-gradient(135deg,${c})`}}><b className="block">{a}</b><span className="text-[10px]">{b}</span></button>)}</div>
   </>;
 }
 const ICONS={今日:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',予定:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',教材:'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11',ガチャ:'M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C8 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S16 7 12 7',交流:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 000-6M19 14c2 1 3 4 3 7',プロフ:'M12 12a5 5 0 100-10 5 5 0 000 10zM3 22c0-5 4-8 9-8s9 3 9 8'};
-function Profile({s,setS}){
+/* [記号, 色1, 色2, レア度] */
+const PLATE={
+  '蒼き新星':['✦','#1e6bff','#5ee7ff','R'],
+  '不屈の連撃者':['⚡','#ff5a14','#ffd23d','SR'],
+  '修羅の討伐王':['⚔','#a4001d','#ff4d6d','SR'],
+  '刻を統べる者':['⌛','#4b1fb8','#c56cf0','SSR'],
+  '天運の覇者':['★','#b8860b','#ffe27a','UR'],
+  '絶対王者':['♛','#111827','#f5c84c','UR']
+};
+const FRAME_GLOW={
+  N:'none',
+  R:'0 0 10px rgba(94,231,255,.25)',
+  SR:'0 0 14px rgba(197,108,240,.4)',
+  SSR:'0 0 18px rgba(255,226,122,.55)',
+  UR:'0 0 22px rgba(255,120,220,.7)'
+};
+function TitlePlate({name,locked}){
+  const [icon,a,b,rar]=PLATE[name]||PLATE['蒼き新星'];
+  const poly='polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)';
+  const shine=!locked&&(rar==='SR'||rar==='SSR'||rar==='UR');
+  return <span className="relative inline-flex items-center justify-center px-3 py-1 align-middle">
+    {!locked&&(rar==='SSR'||rar==='UR')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <path d="M10 22 L2 12 L16 16 Z M230 22 L238 12 L224 16 Z" fill={b} opacity=".9"/>
+      {rar==='UR'&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
+    </svg>}
+    <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${a},${b},#fff,${b},${a})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
+      <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,#140c2e 0%,${a} 48%,${b} 100%)`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
+    </span>
+  </span>;
+}
+function Profile({s,setS,go}){
   const [sure,setSure]=useState(false);
-  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>t[1](s)).map(t=>t[0]),title=s.title||open[0];
+  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>t[1](s)).map(t=>t[0]),title=open.includes(s.title)?s.title:open[0];
   return <>
-    <section className="hero p-4">
-      <p className="pb-3 text-center text-sm font-black tracking-widest">アオルくん公認　ハンター免許証</p>
-      <div><div className="rounded-3xl bg-[var(--card)] p-4 space-y-3 text-[var(--ink)]">
-        <div className="flex gap-3">
-          <div className="flex h-28 w-24 shrink-0 -rotate-3 items-center justify-center overflow-hidden rounded-md border-4 bg-white" style={{borderColor:r.c1}}><Chara id={s.avatar} size={80}/></div>
-          <div className="min-w-0 flex-1"><p className="text-xs text-[var(--sub)]">氏名</p><p className="border-b-2 border-dotted border-[var(--line)] text-xl font-black break-all">{s.name||'名無しの高校生'}</p>
-            <p className="mt-2 inline-block rotate-[-4deg] rounded-lg border-4 border-double border-[#d92d55] px-2 py-1 text-xs font-black text-[#d92d55]">{title}</p></div>
-        </div>
-        <div className="flex items-center gap-2"><Badge r={r} size={64}/><p className="font-black">{r.name}<br/><span className="text-xs font-bold">{r.next?`次のランクまで${r.next-(s.xp||0)}XP`:'最高ランクです'}</span></p></div>
-        <div className="grid grid-cols-3 border-t-2 border-[var(--line)] pt-2 text-center text-xs">{[['累計XP',s.xp||0],['連続日数',streak(s.days||[])],['コイン',s.coins||0]].map(([k,v])=><div key={k}><b className="block text-2xl">{v}</b>{k}</div>)}</div>
-      </div></div>
+    <section className="hero space-y-3 p-6 text-center">
+      <div className="mx-auto w-fit rounded-full border-4 p-1" style={{borderColor:r.c1}}><div className="overflow-hidden rounded-full"><Chara id={s.avatar} size={112}/></div></div>
+      <p className="text-2xl font-black break-all">{s.name||'名無しの高校生'}</p>
+      <p><TitlePlate name={title}/></p>
+      <p className="text-sm">ID: {s.pid}</p>
+      <p className="text-sm font-bold"><b className="mr-2 rounded-full bg-white/20 px-3 py-1">Lv.{r.n+1}</b>{s.xp||0}{r.next?' / '+r.next:''} XP</p>
+      <XpBar xp={s.xp||0}/>
     </section>
-    <Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
+    <div className="grid grid-cols-2 gap-3">{[['📷','写真を変える',()=>document.getElementById('photo')?.scrollIntoView({behavior:'smooth'})],['🎁','ガチャ',go]].map(([i,t,f])=><button key={t} onClick={f} className="card bg-[var(--card)] p-4 text-sm font-black"><span className="block text-2xl">{i}</span>{t}</button>)}</div>
+    <Card className="space-y-2"><h2 className="font-black">学習状況</h2><div className="grid grid-cols-3 gap-2 text-center text-xs">{[['累計XP',s.xp||0],['連続日数',streak(s.days||[])],['コイン',s.coins||0]].map(([k,v])=><div key={k} className="rounded-2xl bg-[var(--bg)] py-3"><b className="block text-2xl">{v}</b>{k}</div>)}</div></Card>
+    <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
       <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
         {has?<Chara id={c.id} size={56}/>:<span className="flex h-14 items-center text-3xl text-[var(--sub)]">？</span>}<span>{has?c.name:c.rar+'　未入手'}</span></button>})}</div>
       <p className="text-xs">新しいキャラはガチャで手に入ります。</p>
@@ -195,7 +238,7 @@ function Profile({s,setS}){
       {LIFF_ID&&<><p className="text-xs break-all">LINEユーザーID：<span className="select-all">{s.lineId}</span></p><Btn ghost onClick={()=>{liff.logout();location.reload()}}>ログアウト</Btn></>}
       <label className="block text-xs font-bold">自己紹介<textarea rows="3" maxLength="200" value={s.bio||''} onChange={e=>setS(v=>({...v,bio:e.target.value}))}/></label>
       <label className="block text-xs font-bold">お気に入りの称号<select value={title} onChange={e=>setS(v=>({...v,title:e.target.value}))}>{open.map(t=><option key={t}>{t}</option>)}</select></label>
-      {TITLE_LIST.filter(t=>!open.includes(t[0])).map(t=><p key={t[0]} className="text-xs text-[var(--sub)]">未獲得：{t[0]}({t[2]})</p>)}
+      <div className="space-y-2">{TITLE_LIST.map(t=>{const has=open.includes(t[0]);return <div key={t[0]} className="flex items-center justify-between gap-2"><TitlePlate name={t[0]} locked={!has}/><span className="text-[10px] text-[var(--sub)]">{has?'獲得済み':t[2]}</span></div>})}</div>
     </Card>
     <Card className="space-y-2"><h2 className="font-black">目標を最初からやり直す</h2>
       <p className="text-xs">目標・教材・予定・今日のタスクを消します。XP、コイン、フレンドは残ります。</p>
@@ -211,9 +254,9 @@ const RAR={N:['#6b7280',40],R:['#2563eb',30],SR:['#9333ea',18],SSR:['#b77900',9]
 const DEF={
 N:['5〜10分スマホ自由時間','好きな飲み物1杯','ストレッチ券','迷ったら、前へ。（星野仙一）','小さいことを積み重ねるのが、とんでもないところへ行くただひとつの道。（イチロー）'],
 R:['30分自由時間','お菓子解禁','リスケ券（ストリーク保護）','努力は必ず報われる。（王貞治）','Stay hungry, stay foolish.（スティーブ・ジョブズ）','天才とは、1%のひらめきと99%の努力である。（エジソン）'],
-SR:['タスク1個「明日に丸投げ」免除券','コンビニ500円券','1時間自由時間','壁というのは、できる人にしかやってこない。（イチロー）','茨の道？ 道あるじゃん進めよ','本気で生きてるやつほど世間は馬鹿にされるんだ','生きてるだけですごいねんで'],
+SR:['タスク1個「明日に丸投げ」免除券','コンビニ500円券','1時間自由時間','壁というのは、できる人にしかやってこない。（イチロー）','茨の道？ 道あるじゃん進めよ','本気で生きてるやつほど世間に馬鹿にされるんだ','生きてるだけですごいねんで'],
 SSR:['慇懃無礼な敬語煽り券','画面端から無言で見てくる券','笹食べながらイキってくる券','悲しみさえ 苦しみさえ 野原みさえ','やばい…吐きそう… 白亜紀','ロシアの殺し屋 おそろしあ','タイにいる変な人 変態！！'],
-UR:['🤗','毎日がエブリデイ','おまえはまだドパガキや','ボバトレの最新動画一本見よう','The real slim shady を聴こう','おまえならできる','愛してるよ','Money talks','パンダ3匹分裂券','「おまえならできる→嘘ぴょん」券','パンダの口にガムテープ券']};
+UR:['🤗','毎日がeveryday','おまえはまだドパガキや','ボバトレの最新動画一本見よう','The real slim shady を聴こう','おまえならできる','愛してるよ','Money talks','パンダ3匹分裂券','「おまえならできる→嘘ぴょん」券','パンダの口にガムテープ券']};
 const OLD=['10分休憩','好きな曲を2曲聴く','コンビニでお菓子を買う','30分ゲーム','好きなスイーツを食べる','映画を1本観る'];
 const poolOf=r=>!r?DEF:r.N?r:Object.fromEntries(Object.keys(DEF).map(k=>[k,[...DEF[k],...(r[k]||[]).filter(t=>!OLD.includes(t))]]));
 /* パンダ券:使ったその日だけ効く */
@@ -676,14 +719,14 @@ function App({line}){
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
-    {tab==='今日'?<header className="flex items-end justify-between"><h1 className="text-2xl font-black">{label(add(0))}</h1>
-      <span className="-rotate-3 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] px-3 py-1 font-black">🪙 {s.coins||0}</span></header>
+    {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
+      <span className="rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-4 py-2 font-black">🪙 {s.coins||0}</span></header>
     :title?<header className="py-2 text-center"><p className="text-xs font-bold tracking-[.35em] text-[var(--sub)]">{title[0]}</p><h1 className="text-2xl font-black">{title[1]}</h1></header>
     :<header className="flex items-end justify-between">
       <h1 className="text-2xl font-black">{label(add(0))}</h1>
       <span className="font-bold"><mark className="bg-[var(--mark)] text-[var(--ink)] px-1">{doneN}/{tasks.length} 完了</mark></span>
     </header>}
-    {tab==='今日'&&<Home s={s} tasks={tasks}/>}
+    {tab==='今日'&&<Home s={s} tasks={tasks} go={t=>{setTab(t);window.scrollTo(0,0)}}/>}
     {(tab==='今日'||tab==='予定')&&<Monster s={s} done={doneN} all={tasks.length}/>}
     {tab!=='今日'&&!title&&<div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>}
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
@@ -741,11 +784,11 @@ function App({line}){
 
     {tab==='ガチャ'&&<Gacha s={s} setS={setS}/>}
     {tab==='交流'&&<Social s={s} setS={setS}/>}
-    {tab==='プロフ'&&<Profile s={s} setS={setS}/>}
+    {tab==='プロフ'&&<Profile s={s} setS={setS} go={()=>{setTab('ガチャ');window.scrollTo(0,0)}}/>}
 
     <nav className="fixed inset-x-3 z-10" style={{bottom:'calc(8px + env(safe-area-inset-bottom,0px))'}}>
-      <div className="mx-auto grid max-w-md grid-cols-6 gap-1 rounded-full bg-[var(--card)] p-1" style={{boxShadow:'0 10px 30px #1f165033'}}>{['今日','予定','教材','ガチャ','交流','プロフ'].map(n=><button key={n} aria-current={tab===n?'page':undefined} onClick={()=>{setTab(n);setMsg('');window.scrollTo(0,0)}} className={'flex flex-col items-center rounded-full py-2 text-[10px] font-black '+(tab===n?'bg-[var(--main)] text-[var(--on)] -translate-y-2':'text-[var(--sub)]')}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n]}/></svg>{n}</button>)}</div>
+      <div className="mx-auto grid max-w-md grid-cols-6 gap-1 rounded-full bg-[var(--card)] p-1" style={{boxShadow:'0 10px 30px #1f165033'}}>{['今日','予定','教材','ガチャ','交流','プロフ'].map(n=><button key={n} aria-current={tab===n?'page':undefined} onClick={()=>{setTab(n);setMsg('');window.scrollTo(0,0)}} className={'flex flex-col items-center py-2 text-[10px] font-black '+(n==='教材'?'-mt-3 mb-1 rounded-3xl bg-[var(--main)] text-[var(--on)] shadow-xl':'rounded-full '+(tab===n?'bg-[var(--card)] text-[var(--main)] shadow-md':'text-[var(--sub)]'))}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n]}/></svg>{n==='今日'?'ホーム':n}</button>)}</div>
     </nav>
   </main>;
 }
