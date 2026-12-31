@@ -80,6 +80,13 @@ const LIFF_ID='2013499082-TLn6VwfX'; // 例 '1234567890-AbcdEfgh'（空欄なら
 const ADMIN_IDS=[]; // 管理者のLINEユーザーID（U…）
 const AI_URL='https://manabi-ai.xiongfeixiatian0.workers.dev'; // 予定を考えるCloudflare Worker
 const KEY='manabi-pace-v1';
+const seasonInfo=(d=new Date())=>{
+  const y=d.getFullYear(),m=d.getMonth()+1;
+  // 2026年12月までシーズン1、2027年1月以降も月跨ぎで管理（2027年2月=シーズン2、3月=シーズン3）
+  const num=y<2027||(y===2027&&m===1)?1:Math.max(2,(y-2027)*12+m);
+  const endDay=new Date(y,m,0).getDate();
+  return {num,label:`シーズン${num}（${y}/${m}）`,range:`${y}/${m}/1〜${y}/${m}/${endDay}`};
+};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
@@ -332,10 +339,9 @@ const CHARAS=[
   {id:'phantom',name:'ファントム狼',rar:'SR',limited:true,banner:'1st Anniv'},
   {id:'valkyrie',name:'ヴァルキリー鳳',rar:'SSR',limited:true,banner:'1st Anniv'},
   {id:'abyss',name:'アビス帝王',rar:'UR',limited:true,banner:'1st Anniv'}];
+const BIRTHDAY_PICKUP_ID='valkyrie';
 const GACHA_BANNERS=[
-  {id:'standard',name:'恒常キャラガチャ',tag:'常設',pickup:[],rerun:false,desc:'基本キャラがラインナップ'},
-  {id:'anniv_pickup',name:'周年フェス【超限定】',tag:'LIMITED',pickup:['phantom','valkyrie','abyss'],rerun:false,desc:'周年限定キャラの排出率が大幅アップ！'},
-  {id:'rerun_fes',name:'復刻祭ガチャ',tag:'RERUN',pickup:['ryu','niji','valkyrie'],rerun:true,desc:'過去の人気＆限定キャラが復刻登場！'}];
+  {id:'birthday_s1',name:'まなびペース誕生日ガチャ',tag:'SEASON 1',pickupId:BIRTHDAY_PICKUP_ID,desc:'月跨ぎでシーズン自動更新（復刻なし）。恒常キャラ＋ヴァルキリー鳳1点ピックアップ！'}];
 /* イベント限定プロフィール画像。index.html と同じ場所に画像ファイルを置く(正方形がおすすめ) */
 const EV_IMG={'🎅':['サンタ','ev-santa.png'],'🎄':['ツリー','ev-tree.png'],'🎍':['お正月','ev-newyear.png'],'🎃':['ハロウィン','ev-halloween.png'],'🐰':['うさぎ','ev-rabbit.png'],'🌸':['さくら','ev-sakura.png'],'🎆':['花火','ev-hanabi.png'],'⛄':['雪だるま','ev-snowman.png']};
 const evName=k=>EV_IMG[k]?.[0]||k;
@@ -426,9 +432,8 @@ function Reveal({item,onClose}){
 function Gacha({s,setS}){
   const pool=s.isAdmin?poolOf(s.rewards):DEF,coins=s.coins||0,inv=s.inv||[];
   const [show,setShow]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
-  const [bannerId,setBannerId]=useState('anniv_pickup');
+  const [bannerId,setBannerId]=useState('birthday_s1');
   const activeBanner=GACHA_BANNERS.find(b=>b.id===bannerId)||GACHA_BANNERS[0];
-  const adminRerun=!!s.rerunOpen;
   const ready=Object.keys(RAR).every(k=>pool[k].length);
   const save=(k,list)=>setS(v=>({...v,rewards:{...poolOf(v.rewards),[k]:list}}));
   const pull=(free,fixed)=>{
@@ -441,18 +446,23 @@ function Gacha({s,setS}){
   const pullChara=()=>{
     if(coins<100||show)return;
     const pity=(s.pity||0)+1;
+    const pickupId=activeBanner.pickupId||BIRTHDAY_PICKUP_ID;
+    const pickupChara=CHARAS.find(c=>c.id===pickupId)||CHARAS.find(c=>c.id==='valkyrie');
+    const hitPickup=pity>=50||Math.random()<.12;
+    if(hitPickup&&pickupChara){
+      const dup=(s.chars||[]).includes(pickupChara.id);
+      setS(v=>({...v,pity:0,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),pickupChara.id])]}));
+      setShow({id:Date.now(),rar:'SSR',chara:pickupChara.id,text:`【シーズン${seasonInfo().num} PU】`+pickupChara.name+(dup?'（所持済：50コイン返却）':' をゲット！')});
+      return;
+    }
     const x=Math.random();
-    const rar=pity>=50?'UR':x<.045?'UR':x<.15?'SSR':x<.34?'SR':x<.62?'R':'N';
-    const allowLimited=activeBanner.id==='anniv_pickup'||(activeBanner.rerun&&(adminRerun||activeBanner.id==='rerun_fes'));
-    const poolCh=CHARAS.filter(c=>c.rar===rar&&(allowLimited||!c.limited));
-    const candidates=poolCh.length?poolCh:CHARAS.filter(c=>c.rar===rar);
-    const pickedIds=activeBanner.pickup||[];
-    const pickupMatch=candidates.filter(c=>pickedIds.includes(c.id));
-    const c=(pickupMatch.length&&Math.random()<.65)?pickOne(pickupMatch):pickOne(candidates);
+    const rar=x<.12?'SSR':x<.35?'SR':x<.65?'R':'N';
+    const standardPool=CHARAS.filter(c=>c.id!=='aoru'&&!c.limited&&c.id!==pickupId);
+    const candidates=standardPool.filter(c=>c.rar===rar);
+    const c=pickOne(candidates.length?candidates:standardPool);
     const dup=(s.chars||[]).includes(c.id);
-    const tag=c.limited?'【周年限定】':activeBanner.rerun?'【復刻】':'';
-    setS(v=>({...v,pity:rar==='UR'?0:pity,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
-    setShow({id:Date.now(),rar,chara:c.id,text:tag+c.name+(dup?'（持っているので50コイン返却）':' をゲット！')});
+    setS(v=>({...v,pity,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
+    setShow({id:Date.now(),rar,chara:c.id,text:c.name+(dup?'（所持済：50コイン返却）':' をゲット！')});
   };
   const use=t=>{
     setNote('');
@@ -478,17 +488,20 @@ function Gacha({s,setS}){
     </Card>
     <Card className="text-center space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-black">キャラガチャ</h2>
-        <span className="rounded-full bg-[var(--mark)] px-3 py-1 text-[11px] font-black">{activeBanner.tag}</span>
+        <h2 className="font-black">{activeBanner.name}</h2>
+        <span className="rounded-full bg-[var(--mark)] px-3 py-1 text-[11px] font-black">{seasonInfo().label}</span>
+      </div>
+      <p className="text-xs text-[var(--sub)]">{activeBanner.desc}（天井：50連でPU確定 / 現在 {s.pity||0}連）</p>
+      <div className="flex justify-center items-center gap-3">
+        <div className="relative">
+          <Chara id={BIRTHDAY_PICKUP_ID} size={80}/>
+          <span className="absolute -bottom-1 inset-x-0 rounded-full bg-black/80 text-[10px] font-black text-amber-300">1点PU</span>
+        </div>
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">
-        {GACHA_BANNERS.map(b=><button key={b.id} type="button" onClick={()=>setBannerId(b.id)} className={'rounded-full px-3 py-1.5 text-xs font-black border '+(bannerId===b.id?'bg-[var(--main)] text-[var(--on)] border-transparent':'border-[var(--line)]')}>{b.name}</button>)}
+        {CHARAS.filter(c=>c.id!=='aoru'&&!c.limited).map(c=><div key={c.id} className="relative"><Chara id={c.id} size={44}/><span className="sr-only">{c.name}</span></div>)}
       </div>
-      <p className="text-xs text-[var(--sub)]">{activeBanner.desc}（天井：50連でUR確定 / 現在 {s.pity||0}連）</p>
-      <div className="flex justify-center gap-1.5">
-        {['phantom','valkyrie','abyss','niji'].map(id=><div key={id} className="relative"><Chara id={id} size={56}/><span className="absolute -bottom-1 inset-x-0 rounded-full bg-black/75 text-[9px] font-black text-amber-300">{CHARAS.find(c=>c.id===id)?.limited?'限定':'復刻'}</span></div>)}
-      </div>
-      <p className="text-xs">引いたキャラは免許証の写真にできます（{(s.chars||[]).length}/{CHARAS.length-1}体）</p>
+      <p className="text-xs">引いたキャラは証明写真に設定できます（所持：{(s.chars||[]).length}/{CHARAS.length-1}体）</p>
       <Btn disabled={coins<100} onClick={pullChara}>{coins<100?`あと${100-coins}コインで引ける`:'100コインで引く'}</Btn>
     </Card>
     {s.isAdmin&&<Card className="space-y-2"><h2 className="font-black">管理者メニュー</h2>
@@ -782,7 +795,7 @@ function Social({s,setS}){
       {friends.map(f=><Card key={f.id} className="space-y-2"><Person p={f} onClick={()=>setWho(f)}/>{LIFF_ID&&<Btn ghost onClick={()=>setTalk(f)}>話す</Btn>}</Card>)}
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
-      {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
+      {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':`${seasonInfo().label}（${seasonInfo().range}）上位50人。ユーザー名とXPが全員に公開されます。`}</p>}
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
         <b className="w-12 shrink-0 text-center">{n===0?'🥇1位':n===1?'🥈2位':n===2?'🥉3位':(n+1)+'位'}</b>
         {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
@@ -884,22 +897,32 @@ function Admin(){
       {boxes('イベント限定称号',evT)}
       {boxes('配布プロフィール画像（キャラ＋限定）',[...CHARAS.filter(c=>c.id!=='aoru').map(c=>'icon:chara:'+c.id),...['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i)])}
       <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・画像を剥奪</Btn></Card>
-    <Card className="space-y-2"><h2 className="font-black">シーズン1 グローバル上位3名 称号配布</h2>
-      <p className="text-xs text-[var(--sub)]">ユーザー一覧から1位〜3位を1人ずつ選んで配布できます（AI不使用）。</p>
-      {[['1位：シーズン1 王者','シーズン1 王者',300,500],['2位：シーズン1 準王者','シーズン1 準王者',200,300],['3位：シーズン1 第3位','シーズン1 第3位',100,150]].map(([labelText,titleName,bonusCoins,bonusXp])=>
-        <div key={titleName} className="flex items-center justify-between gap-2 text-sm">
-          <span className="font-bold">{labelText}</span>
-          <Btn ghost onClick={async()=>{
-            if(sel.length!==1)return setNote('対象ユーザーを1人だけ選択してください。');
-            setBusy(true);
-            try{
-              await api('/admin',{action:'give',uids:sel,title:titleName,coins:bonusCoins,xp:bonusXp});
-              await call({action:'list'},labelText+' を配布しました。');
-            }catch(e){setNote('配布に失敗しました（'+e+'）。')}
-            setBusy(false);
-          }}>配布（+{bonusCoins}コイン）</Btn>
-        </div>
-      )}</Card>
+    <Card className="space-y-2"><h2 className="font-black">月次シーズン グローバル上位3名 称号配布</h2>
+      {(()=>{const cur=seasonInfo(),prevDate=new Date();prevDate.setDate(0);const prev=seasonInfo(prevDate);
+        return <>
+          <p className="text-xs text-[var(--sub)]">1か月区切り（{cur.range}）。前月締め（{prev.label}）と当月（{cur.label}）を選べます（AI不使用）。</p>
+          {[prev,cur].filter((sn,idx,arr)=>idx===0||sn.num!==arr[0].num).map(sn=>
+            <div key={sn.num} className="space-y-1.5 rounded-2xl border border-[var(--line)] p-2.5">
+              <p className="text-xs font-black">{sn.label}（{sn.range}）</p>
+              {[['1位','王者',300,500],['2位','準王者',200,300],['3位','第3位',100,150]].map(([rankLabel,suffix,bonusCoins,bonusXp])=>{
+                const titleName=`シーズン${sn.num} ${suffix}`;
+                return <div key={titleName} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-bold">{rankLabel}：{titleName}</span>
+                  <Btn ghost onClick={async()=>{
+                    if(sel.length!==1)return setNote('対象ユーザーを1人だけ選択してください。');
+                    setBusy(true);
+                    try{
+                      await api('/admin',{action:'give',uids:sel,title:titleName,coins:bonusCoins,xp:bonusXp});
+                      await call({action:'list'},titleName+' を配布しました。');
+                    }catch(e){setNote('配布に失敗しました（'+e+'）。')}
+                    setBusy(false);
+                  }}>配布（+{bonusCoins}コイン）</Btn>
+                </div>;
+              })}
+            </div>
+          )}
+        </>;
+      })()}</Card>
     <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
       <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
       {ci('name','イベント名')}{ci('title','報酬の称号')}
