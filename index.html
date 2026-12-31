@@ -174,20 +174,22 @@ const EXCUSE=['布団の引力が観測史上最大だったため','机の掃�
 const LUCK=['大吉：当てずっぽうが当たる気配','中吉：シャーペンの芯が折れない1日','小吉：おやつを食べると公式を1つ思い出す','末吉：付箋を貼っただけで満足しないこと','凶：「ちょっと仮眠」は朝まで続く'];
 const TITLES=['見習いハンター','付箋の使い手','×と和解した者','締切を見切る者','伝説の前倒し勢'];
 function streak(days){let n=days.includes(add(0))?0:1,c=0;while(days.includes(add(-n))){n++;c++}return c}
-const TIERS=[['ブロンズ','#a85f2a','#f0b88a'],['シルバー','#8591a5','#e8edf5'],['ゴールド','#d89a00','#ffe36b'],['ダイヤモンド','#1697d8','#a8f4ff'],['プラチナ','#2ea98c','#d5fff2'],['エリート','#23963a','#a6ff7a'],['レジェンド','#d9263f','#ffc04a'],['マスター','#7a2ff0','#ff8fe0'],['GOD','#ff7a00','#fff27a']];
-const NEED=[0,300,600,1000,1500,2000,2600,3200,3900,4600,5400,6200,7000,7900,8800,9700,10700,11700,12800,13900,15100,18250,36500];
-const RANKS=NEED.map((need,n)=>{const tier=n<21?Math.floor(n/3):n-14,div=n<21?n%3+1:0,t=TIERS[tier];return {n,need,tier,div,c1:t[1],c2:t[2],name:t[0]+(div?' '+'I'.repeat(div):''),next:NEED[n+1]}});
-const rankOf=xp=>RANKS[NEED.filter(v=>xp>=v).length-1];
+const TIERS=[['ブロンズ','#a85f2a','#f0b88a'],['シルバー','#8591a5','#e8edf5'],['ゴールド','#d89a00','#ffe36b'],['ダイヤモンド','#1697d8','#a8f4ff'],['プラチナ','#2ea98c','#d5fff2'],['エリート','#23963a','#a6ff7a'],['レジェンド','#d9263f','#ffc04a'],['マスター','#7a2ff0','#ff8fe0'],['チャンピオン','#b3123f','#ffd86b'],['アルティメット','#141a6e','#7df3ff'],['GOD','#ff7a00','#fff27a']];
+const NEED=[0,300,600,1000,1500,2000,2600,3200,3900,4600,5400,6200,7000,7900,8800,9700,10700,11700,12800,13900,15100,18200,21000,24000,28000,32000,36500];
+const RANKS=NEED.map((need,n)=>{const tier=n<24?Math.floor(n/3):n-16,div=n<24?n%3+1:0,t=TIERS[tier];return {n,need,tier,div,c1:t[1],c2:t[2],name:t[0]+(div?' '+'I'.repeat(div):''),next:NEED[n+1]}});
+const rankOf=xp=>RANKS[Math.max(0,NEED.filter(v=>xp>=v).length-1)];
+/* レベル:100XPごとに1上がる（上限なし） */
+const LV_XP=100,levelOf=xp=>Math.floor((xp||0)/LV_XP)+1;
 /* ブロンズから順に:盾、二段の盾、星の盾、ダイヤ、六角結晶、稲妻の紋章、炎、王冠、後光 */
-const SHAPES=['M50 8L86 22V52Q82 80 50 94Q18 80 14 52V22Z','M50 6L90 18L84 62L50 94L16 62L10 18Z','M50 4L64 24L92 20L82 50L90 76L64 76L50 96L36 76L10 76L18 50L8 20L36 24Z','M26 14H74L95 40L50 94L5 40Z','M50 4L89 27V73L50 96L11 73V27Z','M30 6H70L96 34L78 40L90 56L50 96L10 56L22 40L4 34Z','M50 3Q68 24 66 36L92 18Q100 72 50 97Q0 72 8 18L34 36Q32 24 50 3Z','M7 22L30 42L50 6L70 42L93 22L84 90H16Z','M50 0L60 20L84 10L78 34L100 46L80 60L90 86L64 80L50 100L36 80L10 86L20 60L0 46L22 34L16 10L40 20Z'];
-const EMBLEM=['M50 30L66 48L50 68L34 48Z','M50 28L57 42L72 44L61 55L64 70L50 63L36 70L39 55L28 44L43 42Z','M50 27L58 40L72 34L68 62H32L28 34L42 40Z','M36 34H64L74 46L50 70L26 46Z','M50 26L58 42L74 50L58 58L50 74L42 58L26 50L42 42Z','M58 24L34 52H47L40 76L68 44H53Z','M50 24Q70 42 66 56Q64 72 50 72Q34 72 34 56Q34 46 42 40Q42 50 48 50Q56 44 50 24Z','M28 36L40 48L50 28L60 48L72 36L66 68H34Z','M28 34L40 46L50 24L60 46L72 34L66 66H34Z'];
+const SHAPES=['M50 8L86 22V52Q82 80 50 94Q18 80 14 52V22Z','M50 6L90 18L84 62L50 94L16 62L10 18Z','M50 4L64 24L92 20L82 50L90 76L64 76L50 96L36 76L10 76L18 50L8 20L36 24Z','M26 14H74L95 40L50 94L5 40Z','M50 4L89 27V73L50 96L11 73V27Z','M30 6H70L96 34L78 40L90 56L50 96L10 56L22 40L4 34Z','M50 3Q68 24 66 36L92 18Q100 72 50 97Q0 72 8 18L34 36Q32 24 50 3Z','M7 22L30 42L50 6L70 42L93 22L84 90H16Z','M8 14L30 24L50 2L70 24L92 14L86 64L50 96L14 64Z','M50 0L66 22L96 20L84 48L96 76L66 76L50 100L34 76L4 76L16 48L4 20L34 22Z','M50 0L60 20L84 10L78 34L100 46L80 60L90 86L64 80L50 100L36 80L10 86L20 60L0 46L22 34L16 10L40 20Z'];
+const EMBLEM=['M50 30L66 48L50 68L34 48Z','M50 28L57 42L72 44L61 55L64 70L50 63L36 70L39 55L28 44L43 42Z','M50 27L58 40L72 34L68 62H32L28 34L42 40Z','M36 34H64L74 46L50 70L26 46Z','M50 26L58 42L74 50L58 58L50 74L42 58L26 50L42 42Z','M58 24L34 52H47L40 76L68 44H53Z','M50 24Q70 42 66 56Q64 72 50 72Q34 72 34 56Q34 46 42 40Q42 50 48 50Q56 44 50 24Z','M28 36L40 48L50 28L60 48L72 36L66 68H34Z','M30 30H70Q70 52 56 56V64H66V72H34V64H44V56Q30 52 30 30Z','M50 24L57 43L76 50L57 57L50 76L43 57L24 50L43 43Z','M28 34L40 46L50 24L60 46L72 34L66 66H34Z'];
 function Badge({r,size=56}){
   const id='b'+React.useId().replace(/:/g,''),T=r.tier,O='#160b2e';
   const body=SHAPES[T],fill=`url(#${id}a)`;
   return <svg width={size} height={size} viewBox="-22 -10 144 128" role="img" aria-label={r.name} className="shrink-0" strokeLinejoin="round">
     <defs><linearGradient id={id+'a'} x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stopColor={r.c2}/><stop offset=".5" stopColor={r.c1}/><stop offset="1" stopColor={r.c1}/></linearGradient>
     <linearGradient id={id+'b'} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={r.c2}/><stop offset="1" stopColor={r.c1}/></linearGradient></defs>
-    {T===8&&[...Array(12)].map((_,i)=><path key={i} d="M50 50L44 -9H56Z" fill="#ffd21f" stroke={O} strokeWidth="2" transform={`rotate(${i*30} 50 50)`}/>)}
+    {T===10&&[...Array(12)].map((_,i)=><path key={i} d="M50 50L44 -9H56Z" fill="#ffd21f" stroke={O} strokeWidth="2" transform={`rotate(${i*30} 50 50)`}/>)}
     {T>=4&&['','translate(100 0) scale(-1 1)'].map(t=><path key={t} transform={t} d="M24 30L-18 14L-6 34L-19 40L-4 52L-14 62L26 74Z" fill={fill} stroke={O} strokeWidth="5"/>)}
     <path d={body} transform="translate(0 7)" fill={O} stroke={O} strokeWidth="10"/>
     <path d={body} fill={fill} stroke={O} strokeWidth="10"/>
@@ -197,21 +199,22 @@ function Badge({r,size=56}){
     <path d={EMBLEM[T]} fill={O} stroke={O} strokeWidth="7" transform="translate(0 3)"/>
     <path d={EMBLEM[T]} fill="#fff" stroke={O} strokeWidth="4" paintOrder="stroke"/>
     <path d="M84 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#fff"/>
-    {(r.div>0||T===8)&&<g><path d="M18 82H82L74 93L82 106H18L26 93Z" fill={r.c1} stroke={O} strokeWidth="5"/>
-      <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===8?'GOD':'I'.repeat(r.div)}</text></g>}
+    {(r.div>0||T===10)&&<g><path d="M18 82H82L74 93L82 106H18L26 93Z" fill={r.c1} stroke={O} strokeWidth="5"/>
+      <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===10?'GOD':'I'.repeat(r.div)}</text></g>}
   </svg>;
 }
 const lv=s=>rankOf(s.xp||0).n,run=s=>streak(s.days||[]),days=s=>new Set(s.days||[]).size;
 const revived=s=>{let back=false,n=0,prev=null;for(const d of [...new Set(s.days||[])].sort()){const g=prev?diff(prev,d):1;if(g>=5){back=true;n=1}else n=g===1?n+1:1;if(back&&n>=7)return true;prev=d}return false};
-const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用'],['シーズン1 王者',()=>false,'シーズン1 グローバル1位'],['シーズン1 準王者',()=>false,'シーズン1 グローバル2位'],['シーズン1 第3位',()=>false,'シーズン1 グローバル3位']];
-const XpBar=({xp})=>{const r=rankOf(xp);return <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(r.next?(xp-r.need)/(r.next-r.need)*100:100)+'%'}}/></div>};
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=26,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用'],['シーズン1 王者',()=>false,'シーズン1 グローバル1位'],['シーズン1 準王者',()=>false,'シーズン1 グローバル2位'],['シーズン1 第3位',()=>false,'シーズン1 グローバル3位']];
+const XpBar=({xp})=><div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(xp%LV_XP)/LV_XP*100+'%'}}/></div>;
 function Home({s,tasks,go}){
   const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
   let best=0,run=0,prev=null;[...days].sort().forEach(d=>{run=prev&&diff(prev,d)===1?run+1:1;prev=d;best=Math.max(best,run)});
   return <><section className="hero p-6 space-y-3">
       <p className="text-xs font-black tracking-[.3em] text-[#7fe0c4]">CURRENT RANK</p>
-      <div className="flex items-center gap-3"><b className="rounded-full bg-white/15 px-5 py-2 text-3xl">Lv.{r.n+1}</b><p className="text-sm font-bold">{r.next?`次のレベルまであと ${r.next-xp} XP`:'最高レベルです'}</p></div>
-      <XpBar xp={xp}/><p className="flex justify-between text-xs font-bold"><span>{xp}{r.next?' / '+r.next:''} XP</span><span className="text-[#ffd86b]">{!tasks.length?'敵なし':left?'残り'+left+'体':'全滅！'}</span></p>
+      <div className="flex items-center gap-3"><b className="rounded-full bg-white/15 px-5 py-2 text-3xl">Lv.{levelOf(xp)}</b><p className="text-sm font-bold">次のレベルまであと {LV_XP-xp%LV_XP} XP</p></div>
+      <p className="flex items-center gap-2 text-sm font-bold"><Badge r={r} size={44}/>{r.name}　レート {rateOf(xp)}{r.next?`（次のランクは Lv.${levelOf(r.next)}）`:''}</p>
+      <XpBar xp={xp}/><p className="flex justify-between text-xs font-bold"><span>{xp} XP</span><span className="text-[#ffd86b]">{!tasks.length?'敵なし':left?'残り'+left+'体':'全滅！'}</span></p>
       <button className="w-full rounded-full bg-white py-4 font-black text-[#2a1c6b]" onClick={()=>document.getElementById('tasks')?.scrollIntoView({behavior:'smooth'})}>{left||!tasks.length?'▶ 討伐をはじめる':'🎉 今日の戦果を見る'}</button>
     </section>
     <Card className="space-y-3">
@@ -290,7 +293,7 @@ function Profile({s,setS,go}){
       <p><TitlePlate name={title}/></p>
       <div className="flex items-center justify-center gap-2"><Badge r={r} size={88}/><b className="text-xl">{r.name}</b></div>
       <p className="text-sm">ID: {s.pid}</p>
-      <p className="text-sm font-bold"><b className="mr-2 rounded-full bg-white/20 px-3 py-1">Lv.{r.n+1}</b>{s.xp||0}{r.next?' / '+r.next:''} XP</p>
+      <p className="text-sm font-bold"><b className="mr-2 rounded-full bg-white/20 px-3 py-1">Lv.{levelOf(s.xp)}</b>{s.xp||0} XP　レート {rateOf(s.xp)}</p>
       <XpBar xp={s.xp||0}/>
     </section>
     <div className="grid grid-cols-2 gap-3">{[['📷','写真を変える',()=>document.getElementById('photo')?.scrollIntoView({behavior:'smooth'})],['🎁','ガチャ',go]].map(([i,t,f])=><button key={t} onClick={f} className="card bg-[var(--card)] p-4 text-sm font-black"><span className="block text-2xl">{i}</span>{t}</button>)}</div>
@@ -317,7 +320,7 @@ function Profile({s,setS,go}){
       {sure&&<button className="block text-xs underline" onClick={()=>setSure(false)}>やめる</button>}
     </Card>
     <Card><h2 className="mb-2 font-black">ランク一覧</h2>
-      <div className="grid grid-cols-3 gap-2 text-center text-xs">{RANKS.map(k=><div key={k.n} className={'rounded-xl py-1 '+(k.n===r.n?'bg-[var(--mark)]':'')}><div className="flex justify-center"><Badge r={k} size={82}/></div><b className="block">{k.name}</b>{k.need}XP</div>)}</div>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">{RANKS.map(k=><div key={k.n} className={'rounded-xl py-1 '+(k.n===r.n?'bg-[var(--mark)]':'')}><div className="flex justify-center"><Badge r={k} size={82}/></div><b className="block">{k.name}</b>Lv.{levelOf(k.need)}〜</div>)}</div>
     </Card>
   </>;
 }
@@ -581,7 +584,6 @@ function Monster({s,done,all}){
   const tier=rankOf(s.xp||0).tier,band=tier<3?0:tier<6?1:2;
   const pool=mood==='none'||mood==='end'?TALK[mood]:band===2?TAUNT[2]:[...new Set([...TALK[mood],...TAUNT[band]])];
   const line=fx?fx[1+n%(fx.length-1)]:pool[n%pool.length].replace('{p}',p);
-  const lv=Math.floor((s.xp||0)/150);
   return <Card className="space-y-2">
     {kind==='peek'&&<div aria-hidden="true" className="pointer-events-none fixed z-10" style={{right:-48,top:'45%',transform:'rotate(-25deg)'}}><Panda mood="start" size={96}/></div>}
     <button className="flex w-full items-center gap-3 text-left" onClick={()=>setN(n+1)}><span className="relative flex shrink-0 items-end">{(kind==='split'?[0,1,2]:[0]).map(i=><Panda key={i} size={kind==='split'?44:72} mood={p>=100?'end':!done?'start':done>=all?'cry':done/all>=.5?'panic':'surprised'}/>)}
@@ -590,7 +592,7 @@ function Monster({s,done,all}){
       <span className="font-bold"><span className="block text-xs text-[var(--sub)]">{s.goal?.text||'アオルくん'}</span>{!fx&&all>0&&done>=all&&p<100?'今日の分、全部やったんですか…？くやしい〜！':line}</span></button>
     <p className="text-4xl font-black">{p}<span className="text-base">％達成</span></p>
     <div className="h-4 rounded-full border-2 border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:p+'%'}}/></div>
-    <div className="flex justify-between text-sm font-black"><span className="flex items-center gap-1"><Badge r={rankOf(s.xp||0)} size={24}/>Lv.{lv+1} {s.title||TITLE_LIST[0][0]}</span><span>{streak(s.days||[])}日連続記録</span></div>
+    <div className="flex justify-between text-sm font-black"><span className="flex items-center gap-1"><Badge r={rankOf(s.xp||0)} size={24}/>Lv.{levelOf(s.xp)} {s.title||TITLE_LIST[0][0]}</span><span>{streak(s.days||[])}日連続記録</span></div>
     <div className="h-2 rounded-full border border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:(s.xp||0)%150/1.5+'%'}}/></div>
   </Card>;
 }
@@ -789,7 +791,7 @@ function FriendChat({s,f,onClose,onBlock}){
 function Person({p,onClick}){
   return <button type="button" className="flex w-full items-center gap-2 text-left" onClick={onClick}>
     {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
-    <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
+    <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">{p.xp===undefined?'レート 未取得':`Lv.${levelOf(p.xp)}　レート ${rateOf(p.xp)}`}</p></div>
     {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}
   </button>;
 }
@@ -846,7 +848,7 @@ function Social({s,setS}){
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
         <b className="w-12 shrink-0 text-center">{n===0?'🥇1位':n===1?'🥈2位':n===2?'🥉3位':(n+1)+'位'}</b>
         {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
-        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
+        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">{p.xp===undefined?'レート 未取得':`Lv.${levelOf(p.xp)}　レート ${rateOf(p.xp)}`}</p></div>
         {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}</button>
       </Card>)}
     </>}
@@ -865,7 +867,7 @@ function Social({s,setS}){
     {who&&<div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
       {(CHARAS.some(c=>c.id===who.avatar)||String(who.avatar).startsWith('ev:'))&&<div className="flex justify-center"><Chara id={who.avatar} size={120}/></div>}
       {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
-      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].filter(([k,v])=>v!=null&&v!==''&&!(k==='ID'&&/^g\d+$/.test(v))).map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
+      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レベル',who.xp===undefined?null:levelOf(who.xp)],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].filter(([k,v])=>v!=null&&v!==''&&!(k==='ID'&&/^g\d+$/.test(v))).map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
       {LIFF_ID&&/^MP-/.test(who.id)&&who.id!==s.pid&&!friends.some(f=>f.id===who.id)&&<Btn onClick={()=>{act('request',who.id);setWho(null)}}>フレンド申請</Btn>} <Btn onClick={()=>setWho(null)}>閉じる</Btn></Card></div>}
   </>;
 }
@@ -882,7 +884,7 @@ class Boundary extends React.Component{
 
 function LineAuth(){
   const [st,setSt]=useState({wait:!!LIFF_ID}),[err,setErr]=useState('');
-  useEffect(()=>{if(!LIFF_ID)return;(async()=>{try{await liff.init({liffId:LIFF_ID});setSt({me:liff.isLoggedIn()?await liff.getProfile():null})}catch(e){setSt({});setErr('LINEに接続できませんでした。LIFF IDと公開URLを確認して、再読み込みしてください。')}})()},[]);
+  useEffect(()=>{if(!LIFF_ID)return;(async()=>{try{await liff.init({liffId:LIFF_ID});const exp=liff.isLoggedIn()&&liff.getDecodedIDToken?.()?.exp;if(exp&&exp*1000<Date.now())liff.logout();setSt({me:liff.isLoggedIn()?await liff.getProfile():null})}catch(e){setSt({});setErr('LINEに接続できませんでした。LIFF IDと公開URLを確認して、再読み込みしてください。')}})()},[]);
   if(!LIFF_ID)return <App/>;
   /* LINEアプリ内では連携を確認したら外のブラウザへ移動する */
   if(st.me&&liff.isInClient())return <ToBrowser/>;
@@ -924,6 +926,19 @@ function Admin(){
     for(const title of list)await api('/admin',{action,uids:sel,title});
     setTl([]);setF(v=>({...v,coins:'',xp:''}));await call({action:'list'},done);
   }catch(e){setNote('途中で失敗しました（'+e+'）。ユーザー側の反映を確認してから、やり直してください。')}setBusy(false)};
+  const [goal,setGoal]=useState({lv:'',rank:''});
+  const setLevel=async()=>{
+    const target=goal.rank!==''?NEED[+goal.rank]:(+goal.lv>=1?(Math.floor(+goal.lv)-1)*LV_XP:null);
+    if(target===null)return setNote('レベルかランクを指定してください。');
+    const who=d.users.filter(u=>sel.includes(u.uid));
+    if(!confirm(who.map(u=>(u.name||'名無し')+'：Lv.'+levelOf(u.xp)+' → Lv.'+levelOf(target)+'（'+rankOf(target).name+'）').join('\n')))return;
+    setBusy(true);let n=0;
+    try{
+      for(const u of who){const gap=target-(+u.xp||0);if(!gap)continue;await api('/admin',{action:'give',uids:[u.uid],coins:0,xp:gap});n++}
+      setGoal({lv:'',rank:''});await call({action:'list'},n+'人に変更を送りました。相手がアプリを開くと反映されます。');
+    }catch(e){setNote('失敗しました（'+e+'）。'+n+'人分は送信済みです。')}
+    setBusy(false);
+  };
   const inp=(k,l)=><label className="block text-xs font-bold">{l}<input type="number" min="0" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>;
   const need=fn=>()=>sel.length?fn():setNote('先にユーザーを選んでください。');
   if(!d)return <Card>{note||'読み込み中…'}</Card>;
@@ -939,6 +954,11 @@ function Admin(){
       <button className="text-sm underline" onClick={()=>setSel(sel.length===d.users.length?[]:d.users.map(u=>u.uid))}>全員を選択／解除</button>
       {d.users.map(u=><label key={u.uid} className="flex items-center gap-3 text-sm"><input type="checkbox" style={{width:22,height:22}} checked={sel.includes(u.uid)} onChange={()=>setSel(sel.includes(u.uid)?sel.filter(i=>i!==u.uid):[...sel,u.uid])}/><span className="break-all">{u.banned?'⛔ ':''}<b>{u.name||'名無し'}</b>（LINE：{u.line_name||'未取得'}）<br/>{u.xp}XP　🪙{u.coins}　学習{u.days??'-'}日　連続{u.streak??'-'}日　教材{u.items??'-'}　達成{u.pct??'-'}%<br/>最終利用 {u.seen?new Date(u.seen.replace(' ','T')+'Z').toLocaleString('ja-JP'):'未取得'}</span></label>)}
     </Card>
+    <Card className="space-y-2"><h2 className="font-black">レベル・ランク操作</h2>
+      <p className="text-xs">上で選んだ人のレベルかランクを変えます。反映は相手がアプリを開いたときです。表示のXPが更新される前にもう一度実行すると、二重に変わります。</p>
+      <label className="block text-xs font-bold">レベル<input type="number" min="1" value={goal.lv} onChange={e=>setGoal({lv:e.target.value,rank:''})}/></label>
+      <label className="block text-xs font-bold">または ランク<select value={goal.rank} onChange={e=>setGoal({lv:'',rank:e.target.value})}><option value="">選ばない</option>{RANKS.map(k=><option key={k.n} value={k.n}>{k.name}（Lv.{levelOf(k.need)}）</option>)}</select></label>
+      <Btn onClick={need(()=>busy?null:setLevel())}>{busy?'処理中…':'選んだ人に適用'}</Btn></Card>
     <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
       {boxes('称号（複数選べます）',TITLE_LIST.map(t=>t[0]).filter(t=>t!=='管理者'))}
       {boxes('イベント限定称号',evT)}
@@ -1041,12 +1061,12 @@ function App({line}){
           if(title.startsWith('icon:')){
             const raw=title.slice(5);
             const id=raw.startsWith('chara:')?raw.slice(6):'ev:'+raw;
-            return {...a,coins:(a.coins||0)+(+g.coins||0),xp:(a.xp||0)+(+g.xp||0),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
+            return {...a,coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
           }
           if(g.revoke){
             return {...a,got:(a.got||[]).filter(t=>t!==title),revoked:[...new Set([...(a.revoked||[]),title])],title:a.title===title?'':a.title,claimed:[...(a.claimed||[]),g.id]};
           }
-          return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:(a.xp||0)+(+g.xp||0),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
+          return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
         },x);
       });
       if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
