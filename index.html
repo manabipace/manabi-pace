@@ -662,12 +662,33 @@ function IdRow({id}){
 const GLOBAL=[['サンプル：こはる',5200],['サンプル：れん',2100],['サンプル：そら',450]].map(([name,xp])=>({id:name,name,xp}));
 const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
 function readFriend(v){
-  v=v.trim();
-  if(/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(v))return {id:v.toUpperCase(),name:v.toUpperCase()};
+  v=v.normalize('NFKC').trim();
+  const card=v.match(/MPC:\s*([A-Za-z0-9+\/=\s]+)/);
+  const id=!card&&v.replace(/[‐-―−ー]/g,'-').match(/MP-[A-Z0-9]{4}-[A-Z0-9]{4}/i);
+  if(id)return {id:id[0].toUpperCase(),name:id[0].toUpperCase()};
+  if(card)v=card[1].replace(/\s/g,'');
   try{const c=JSON.parse(decodeURIComponent(escape(atob(v.replace(/^MPC:/,'')))));if(!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c.id))return null;
     const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title')==='管理者'?'':t('title'),avatar:t('avatar'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
 }
+function Chat({s,f,onClose,onBlock}){
+  const [d,setD]=useState(null),[text,setText]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
+  const call=async(action,extra)=>{try{const r=await api('/chat',{me:s.pid,to:f.id,action,...extra});if(r.list)setD(r);return r}
+    catch(e){setNote(e===429?'送りすぎです。少し待ってください。':e===403?'利用が停止されています。':'通信に失敗しました（'+e+'）。ログインし直してみてください。')}};
+  useEffect(()=>{call('list');const t=setInterval(()=>call('list'),10000);return()=>clearInterval(t)},[]);
+  const send=async()=>{if(busy||!text.trim())return;setBusy(true);setNote('');const r=await call('send',{text});if(r?.ready)setText('');setBusy(false)};
+  return <div role="dialog" aria-label="チャット" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-4"><Card className="w-full max-w-sm max-h-full overflow-auto space-y-2 text-sm">
+    <div className="flex justify-between gap-2"><b className="break-all">{f.name}</b><button className="shrink-0 underline" onClick={onClose}>閉じる</button></div>
+    {d&&!d.ready&&<p>相手もあなたをフレンドに追加して、チャットを開くと話せるようになります。</p>}
+    <div className="flex max-h-72 flex-col-reverse overflow-auto"><div className="space-y-1">{(d?.list||[]).map(m=><p key={m.id} className={'w-fit max-w-[85%] break-all rounded-2xl px-3 py-2 '+(m.me?'ml-auto bg-[var(--mark)]':'border border-[var(--line)]')}>{m.body}</p>)}</div></div>
+    {d?.ready&&<><input aria-label="メッセージ" maxLength="200" value={text} onChange={e=>setText(e.target.value)}/><Btn onClick={send}>送る</Btn></>}
+    {note&&<p role="status" className="font-bold">{note}</p>}
+    <p className="text-xs">通報すると直近のメッセージが運営に届きます。</p>
+    <div className="flex gap-4 text-xs">{d?.ready&&<button className="underline" onClick={async()=>{if(await call('report'))setNote('運営に通報しました。')}}>通報</button>}
+      <button className="underline" onClick={async()=>{if(await call('block'))onBlock()}}>ブロックして削除</button></div>
+  </Card></div>;
+}
 function Social({s,setS}){
+  const [talk,setTalk]=useState(null);
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
   const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
   const [world,setWorld]=useState(null),[why,setWhy]=useState('');
@@ -698,7 +719,7 @@ function Social({s,setS}){
         <p className="text-xs">IDだけでは相手の情報は届きません。プロフカードを貼ると表示されます。</p></Card>
       <h2 className="font-black">フレンド一覧（{friends.length}人）</h2>
       {!friends.length&&<Card className="text-sm">まだフレンドがいません。</Card>}
-      {friends.map(f=><Card key={f.id} className="flex items-center gap-3">{(CHARAS.some(c=>c.id===f.avatar)||String(f.avatar).startsWith('ev:'))?<Chara id={f.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}<b className="min-w-0 flex-1 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn></Card>)}
+      {friends.map(f=><Card key={f.id} className="flex items-center gap-3">{(CHARAS.some(c=>c.id===f.avatar)||String(f.avatar).startsWith('ev:'))?<Chara id={f.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}<b className="min-w-0 flex-1 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn>{LIFF_ID&&<Btn ghost onClick={()=>setTalk(f)}>話す</Btn>}</Card>)}
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
       {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
@@ -720,6 +741,7 @@ function Social({s,setS}){
           {!friends.length&&<p className="text-sm">先にフレンドを追加してください。</p>}</Card>
         <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
           <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
+    {talk&&<Chat s={s} f={talk} onClose={()=>setTalk(null)} onBlock={()=>{setS(v=>({...v,friends:v.friends.filter(x=>x.id!==talk.id)}));setTalk(null)}}/>}
     {who&&<div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
       {(CHARAS.some(c=>c.id===who.avatar)||String(who.avatar).startsWith('ev:'))&&<div className="flex justify-center"><Chara id={who.avatar} size={120}/></div>}
       {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
