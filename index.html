@@ -600,10 +600,10 @@ function readFriend(v){
 function Social({s,setS}){
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
   const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0};
-  const [world,setWorld]=useState(null);
+  const [world,setWorld]=useState(null),[why,setWhy]=useState('');
   useEffect(()=>{if(view!=='ランキング'||scope!=='グローバル')return;setWorld(null);(async()=>{try{
     const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),name:s.name||'名無しの高校生',xp:s.xp||0})});
-    if(!res.ok)throw 0;setWorld((await res.json()).list)}catch(e){setWorld(false)}})()},[view,scope]);
+    if(!res.ok)throw res.status+(liff.getIDToken()?'':'・トークンなし');setWorld((await res.json()).list)}catch(e){setWhy(String(e));setWorld(false)}})()},[view,scope]);
   const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
   const addFriend=()=>{
     const f=readFriend(input);
@@ -629,7 +629,7 @@ function Social({s,setS}){
       {friends.map(f=><Card key={f.id} className="flex items-center justify-between gap-2"><b className="min-w-0 break-all">{f.name}</b><Btn ghost onClick={()=>setWho(f)}>プロフ</Btn></Card>)}
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
-      {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした。ログアウトして、もう一度LINEでログインしてください。':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
+      {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
       {rank.map((p,n)=><Card key={p.id} className="flex justify-between gap-2"><span className="min-w-0 break-all">{n+1}位　{p.name}{p.id===s.pid?'（自分）':''}</span><b className="shrink-0">{p.xp===undefined?'未取得':rateOf(p.xp)}</b></Card>)}
     </>}
     {view==='対戦'&&(!room?<Card className="space-y-2"><p className="text-xs">お試し版：ルームはこの端末内だけで、相手の端末とは同期しません。</p>
