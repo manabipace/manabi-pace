@@ -443,7 +443,6 @@ function Chara({id,size=80}){
   if(!isLim)return svg;
   return <span className="anniv-wrap" style={{width:size+8,height:size+8}}><span className="anniv-inner" style={{width:size,height:size}}>{svg}</span></span>;
 }
-}
 function Reveal({item,onClose}){
   const [tap,setTap]=useState(0);
   const goal=ORDER.indexOf(item.rar),open=tap>=3;
