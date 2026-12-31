@@ -53,6 +53,14 @@ body:not([data-tab="ガチャ"]):not([data-tab="交流"]){background:radial-grad
 body .card{background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid #ffffff55;border-radius:28px;box-shadow:0 10px 30px #3b2a8014}
 body .hero{border-radius:32px}
 body nav>div{background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #ffffff80;box-shadow:0 12px 32px #1f165030}
+/* 神格の称号 */
+.god-plate{animation:godGlow 1.6s ease-in-out infinite}
+@keyframes godGlow{50%{filter:brightness(1.35) drop-shadow(0 0 10px #ffd000)}}
+body[data-tab="プロフ"][data-lux="1"]{--bg:#3a2600;--card:#4a3200;--ink:#fff6c9;--sub:#f0d57a;--line:#ffd54a;--main:#ffd54a;--on:#3a2600;--mark:#8a6400;color-scheme:dark;min-height:100vh;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#ffe58a,transparent),radial-gradient(circle at 50% 0,#fff0a0,#d99a00 25%,#3a2600 65%) fixed;background-size:130px 150px,170px 190px,auto}
+body[data-tab="プロフ"][data-lux="1"] .card{border:2px solid #ffd54a;box-shadow:0 0 20px #ffc40077,inset 0 0 18px #ffd54a33}
+body[data-tab="プロフ"][data-lux="1"] .hero{color:#3a2600;background:linear-gradient(135deg,#a87400,#ffe77a 30%,#fffbe0 48%,#f4bd20 70%,#9a6800);border:3px double #fff6c0;box-shadow:0 0 40px #ffc400}
+body[data-tab="プロフ"][data-lux="1"] .hero .bg-white\/20{background:#3a260055}
+@media(prefers-reduced-motion:reduce){.god-plate{animation:none}}
 </style></head><body><div id="root"></div>
 <script type="text/babel">
 const {useState,useEffect}=React;
@@ -160,7 +168,9 @@ function Badge({r,size=56}){
       <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===8?'GOD':'I'.repeat(r.div)}</text></g>}
   </svg>;
 }
-const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％']];
+const lv=s=>rankOf(s.xp||0).n,run=s=>streak(s.days||[]),days=s=>new Set(s.days||[]).size;
+const revived=s=>{let back=false,n=0,prev=null;for(const d of [...new Set(s.days||[])].sort()){const g=prev?diff(prev,d):1;if(g>=5){back=true;n=1}else n=g===1?n+1:1;if(back&&n>=7)return true;prev=d}return false};
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達']];
 const XpBar=({xp})=>{const r=rankOf(xp);return <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(r.next?(xp-r.need)/(r.next-r.need)*100:100)+'%'}}/></div>};
 function Home({s,tasks,go}){
   const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
@@ -192,7 +202,24 @@ const PLATE={
   '天運の覇者':['★','#b8860b','#ffe27a','UR'],
   '絶対王者':['♛','#111827','#f5c84c','UR']
 };
+Object.assign(PLATE,{'poop man':['💩','#5a3410','#c58a45','R']});
+Object.assign(PLATE,{'遊びは終わりだ':['🔥','#2b0000','#e11d2e','SR']});
+Object.assign(PLATE,{'ドパガ鬼':['👹','#5b0f8f','#ff3df0','SR']});
+Object.assign(PLATE,{'神童':['🌟','#0b5cad','#8ff3ff','SSR']});
+Object.assign(PLATE,{'朱雀':['🐦‍🔥','#8f0f00','#ff8a2a','SSR']});
+Object.assign(PLATE,{'白虎':['🐯','#4b5563','#dbe4f0','SSR']});
+Object.assign(PLATE,{'玄武':['🐢','#052e2b','#1fbf8f','SSR']});
+Object.assign(PLATE,{'青龍':['🐉','#062a6b','#22d3ee','SSR']});
+Object.assign(PLATE,{'不死鳥':['🪽','#a30b3b','#ffb020','UR']});
+Object.assign(PLATE,{'戦神':['⚔️','#3b0a0a','#d4a017','UR']});
+Object.assign(PLATE,{'阿修羅':['👺','#3a0030','#ff2a55','UR']});
+Object.assign(PLATE,{'唯我独尊':['👑','#1a0533','#c99a2e','UR']});
+Object.assign(PLATE,{'不動明王':['🗡️','#14104a','#ff5a00','GOD']});
+Object.assign(PLATE,{'極楽浄土':['🪷','#b8649a','#ffd86b','GOD']});
+Object.assign(PLATE,{'仏陀':['☸️','#8a5a00','#ffdf4d','GOD']});
+Object.assign(PLATE,{'人類最高到達点':['🌌','#000000','#ffcf33','GOD']});
 const FRAME_GLOW={
+  GOD:'0 0 12px #fff7b0,0 0 30px #ffc400,0 0 54px #ff9d00',
   N:'none',
   R:'0 0 10px rgba(94,231,255,.25)',
   SR:'0 0 14px rgba(197,108,240,.4)',
@@ -202,11 +229,11 @@ const FRAME_GLOW={
 function TitlePlate({name,locked}){
   const [icon,a,b,rar]=PLATE[name]||PLATE['蒼き新星'];
   const poly='polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)';
-  const shine=!locked&&(rar==='SR'||rar==='SSR'||rar==='UR');
-  return <span className="relative inline-flex items-center justify-center px-3 py-1 align-middle">
-    {!locked&&(rar==='SSR'||rar==='UR')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+  const shine=!locked&&rar!=='R';
+  return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':'')}>
+    {!locked&&(rar==='SSR'||rar==='UR'||rar==='GOD')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <path d="M10 22 L2 12 L16 16 Z M230 22 L238 12 L224 16 Z" fill={b} opacity=".9"/>
-      {rar==='UR'&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
+      {(rar==='UR'||rar==='GOD')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
     </svg>}
     <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${a},${b},#fff,${b},${a})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
       <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,#140c2e 0%,${a} 48%,${b} 100%)`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
@@ -215,12 +242,13 @@ function TitlePlate({name,locked}){
 }
 function Profile({s,setS,go}){
   const [sure,setSure]=useState(false);
-  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>t[1](s)).map(t=>t[0]),title=open.includes(s.title)?s.title:open[0];
+  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>(s.got||[]).includes(t[0])||t[1](s)).map(t=>t[0]),title=open.includes(s.title)?s.title:open[0];
   return <>
     <section className="hero space-y-3 p-6 text-center">
       <div className="mx-auto w-fit rounded-full border-4 p-1" style={{borderColor:r.c1}}><div className="overflow-hidden rounded-full"><Chara id={s.avatar} size={112}/></div></div>
       <p className="text-2xl font-black break-all">{s.name||'名無しの高校生'}</p>
       <p><TitlePlate name={title}/></p>
+      <div className="flex items-center justify-center gap-2"><Badge r={r} size={88}/><b className="text-xl">{r.name}</b></div>
       <p className="text-sm">ID: {s.pid}</p>
       <p className="text-sm font-bold"><b className="mr-2 rounded-full bg-white/20 px-3 py-1">Lv.{r.n+1}</b>{s.xp||0}{r.next?' / '+r.next:''} XP</p>
       <XpBar xp={s.xp||0}/>
@@ -347,13 +375,13 @@ function Gacha({s,setS}){
     if((!free&&coins<100)||!ready||show)return;
     const x=Math.random(),rar=fixed||(x<.03?'UR':x<.12?'SSR':x<.30?'SR':x<.60?'R':'N'),text=pool[rar][Math.floor(Math.random()*pool[rar].length)];
     const t={id:Date.now(),rar,text};
-    setS(v=>({...v,coins:(v.coins||0)-(free?0:100),inv:[t,...(v.inv||[])],dex:[...new Set([...(v.dex||[]),text])],cur:fixed?(v.cur||0)+1:v.cur,gotSSR:v.gotSSR||rar==='SSR'||rar==='UR'}));
+    setS(v=>({...v,coins:(v.coins||0)-(free?0:100),inv:[t,...(v.inv||[])],dex:[...new Set([...(v.dex||[]),text])],cur:fixed?(v.cur||0)+1:v.cur,pulls:(v.pulls||0)+1,gotSSR:v.gotSSR||rar==='SSR'||rar==='UR'}));
     setShow(t);
   };
   const pullChara=()=>{
     if(coins<100||show)return;
     const x=Math.random(),rar=x<.03?'UR':x<.12?'SSR':x<.30?'SR':x<.60?'R':'N',c=pickOne(CHARAS.filter(c=>c.rar===rar)),dup=(s.chars||[]).includes(c.id);
-    setS(v=>({...v,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
+    setS(v=>({...v,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
     setShow({id:Date.now(),rar,chara:c.id,text:c.name+(dup?'（持っているので50コイン返却）':' をゲット！')});
   };
   const use=t=>{
@@ -590,19 +618,19 @@ function IdRow({id}){
   return <div className="flex flex-wrap items-center gap-2 text-sm"><span>あなたのID</span><b className="select-all">{id}</b><button className="underline" onClick={copy}>コピー</button><span role="status">{done}</span></div>;
 }
 const GLOBAL=[['サンプル：こはる',5200],['サンプル：れん',2100],['サンプル：そら',450]].map(([name,xp])=>({id:name,name,xp}));
-const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
+const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
 function readFriend(v){
   v=v.trim();
   if(/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(v))return {id:v.toUpperCase(),name:v.toUpperCase()};
   try{const c=JSON.parse(decodeURIComponent(escape(atob(v.replace(/^MPC:/,'')))));if(!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c.id))return null;
-    const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
+    const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title'),avatar:t('avatar'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
 }
 function Social({s,setS}){
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
-  const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0};
+  const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
   const [world,setWorld]=useState(null),[why,setWhy]=useState('');
   useEffect(()=>{if(view!=='ランキング'||scope!=='グローバル')return;setWorld(null);(async()=>{try{
-    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),name:s.name||'名無しの高校生',xp:s.xp||0})});
+    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru'})});
     if(!res.ok)throw res.status+(liff.getIDToken()?'':'・トークンなし');setWorld((await res.json()).list)}catch(e){setWhy(String(e));setWorld(false)}})()},[view,scope]);
   const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
   const addFriend=()=>{
@@ -618,7 +646,7 @@ function Social({s,setS}){
   const open=c=>{setS(v=>({...v,room:{code:c,members:[{id:v.pid,pt:0}],invites:[],chat:[]}}));setNote('')};
   const point=()=>setS(v=>({...v,xp:(v.xp||0)+10,coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
   const nameOf=id=>id===s.pid?me.name:friends.find(f=>f.id===id)?.name||id;
-  const rank=(scope==='ローカル'?[me,...friends]:world?world.map((p,i)=>p.me?me:{id:'g'+i,name:p.name,xp:p.xp}):[]).slice().sort((a,b)=>(b.xp??-1)-(a.xp??-1));
+  const rank=(scope==='ローカル'?[me,...friends]:world?world.map((p,i)=>p.me?me:{id:'g'+i,name:p.name,xp:p.xp,title:p.title,avatar:p.avatar}):[]).slice().sort((a,b)=>(b.xp??-1)-(a.xp??-1));
   return <>
     {tabs(['フレンド','ランキング','対戦'],view,setView)}
     {note&&<p role="status" className="text-sm font-bold">{note}</p>}
@@ -630,7 +658,12 @@ function Social({s,setS}){
     </>}
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
       {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
-      {rank.map((p,n)=><Card key={p.id} className="flex justify-between gap-2"><span className="min-w-0 break-all">{n+1}位　{p.name}{p.id===s.pid?'（自分）':''}</span><b className="shrink-0">{p.xp===undefined?'未取得':rateOf(p.xp)}</b></Card>)}
+      {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2">
+        <b className="w-8 shrink-0 text-center">{n+1}位</b>
+        {CHARAS.some(c=>c.id===p.avatar)?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
+        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{PLATE[p.title]&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
+        {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}
+      </Card>)}
     </>}
     {view==='対戦'&&(!room?<Card className="space-y-2"><p className="text-xs">お試し版：ルームはこの端末内だけで、相手の端末とは同期しません。</p>
         <Btn onClick={()=>open('ROOM-'+code(3))}>ルームを作る</Btn><input aria-label="ルームコード" placeholder="ROOM-XXX" value={join} onChange={e=>setJoin(e.target.value.toUpperCase())}/>
@@ -718,7 +751,8 @@ function App({line}){
 
   useEffect(()=>{const h=()=>!LIFF_ID&&location.hash==='#owner-7k3m9q'&&setS(v=>({...v,isAdmin:true}));window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
-  useEffect(()=>{document.body.dataset.tab=s.goal?tab:''},[tab,s.goal]);
+  useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';document.body.dataset.lux=PLATE[s.title]?.[3]==='GOD'?'1':''},[tab,s.goal,s.title]);
+  useEffect(()=>{if(s.sample)return;const n=TITLE_LIST.filter(t=>!(s.got||[]).includes(t[0])&&t[1](s)).map(t=>t[0]);if(n.length)setS(v=>({...v,got:[...(v.got||[]),...n]}))},[s]);
   const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール']},title=TITLES[tab];
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
