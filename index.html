@@ -72,6 +72,18 @@ body[data-tab="プロフ"][data-lux="1"][data-peak="1"]{--bg:#060a2a;--card:#101
 body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .card{border-color:#6ee7ff;box-shadow:0 0 20px #38e8ff77,inset 0 0 18px #8b5cff55}
 body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .hero{color:#0b1145;background:linear-gradient(135deg,#7c5cff,#8ff3ff 30%,#fff 48%,#b9a4ff 70%,#3fc8f4);border-color:#fff;box-shadow:0 0 44px #38e8ff}
 @media(prefers-reduced-motion:reduce){.peak-plate{animation:none}}
+
+/* 周年限定アイコンの豪華装飾 */
+@keyframes annivSpin{to{transform:rotate(360deg)}}
+@keyframes annivPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(255,215,64,.8))}50%{transform:scale(1.06);filter:drop-shadow(0 0 18px rgba(255,110,210,.95))}}
+@keyframes annivSweep{0%{transform:translateX(-160%) rotate(28deg)}55%,100%{transform:translateX(220%) rotate(28deg)}}
+.anniv-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;padding:3px;background:conic-gradient(#ffd700,#ff4fd8,#38e8ff,#fff6a8,#ff8a00,#ffd700);animation:annivPulse 2.2s ease-in-out infinite}
+.anniv-wrap::before{content:"";position:absolute;inset:-4px;border-radius:9999px;background:conic-gradient(from 0deg,transparent 0 25%,rgba(255,255,255,.85) 35%,transparent 48%,rgba(255,215,64,.7) 70%,transparent 100%);animation:annivSpin 5s linear infinite;z-index:0;pointer-events:none}
+.anniv-inner{position:relative;z-index:1;overflow:hidden;border-radius:9999px;background:#120826}
+.anniv-inner::after{content:"";position:absolute;inset:-40%;width:55%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);animation:annivSweep 2.8s ease-in-out infinite;pointer-events:none}
+.anniv-pill{background:linear-gradient(90deg,#ffbe0b,#ff006e,#8338ec,#3a86ff);background-size:240% 100%;animation:ownerFlow 4s linear infinite;color:#fff;text-shadow:0 1px 2px #0009;box-shadow:0 0 12px rgba(255,190,11,.65)}
+@media(prefers-reduced-motion:reduce){.anniv-wrap,.anniv-wrap::before,.anniv-inner::after,.anniv-pill{animation:none!important}}
+
 </style></head><body><div id="root"></div>
 <script type="text/babel">
 const {useState,useEffect}=React;
@@ -285,7 +297,7 @@ function Profile({s,setS,go}){
     <Card className="space-y-2"><h2 className="font-black">学習状況</h2><div className="grid grid-cols-3 gap-2 text-center text-xs">{[['累計XP',s.xp||0],['連続日数',streak(s.days||[])],['コイン',s.coins||0]].map(([k,v])=><div key={k} className="rounded-2xl bg-[var(--bg)] py-3"><b className="block text-2xl">{v}</b>{k}</div>)}</div></Card>
     <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
       <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'relative flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
-        {c.limited&&<span className="mb-1 rounded-full bg-amber-400/25 px-2 py-0.5 text-[9px] font-black text-amber-500">周年限定</span>}
+        {c.limited&&<span className="anniv-pill mb-1 rounded-full px-2.5 py-0.5 text-[9px] font-black tracking-wider">✦ 1st ANNIV ✦</span>}
         {has?<Chara id={c.id} size={56}/>:<span className="flex h-14 items-center text-3xl text-[var(--sub)]">？</span>}<span>{has?c.name:c.rar+'　未入手'}</span></button>})}</div>
       <div className="flex flex-wrap gap-2">{(s.chars||[]).filter(c=>c.startsWith('ev:')).map(c=><button key={c} aria-label={'限定プロフィール画像 '+evName(c.slice(3))} aria-pressed={s.avatar===c} onClick={()=>setS(v=>({...v,avatar:c}))} className={'rounded-full border-2 '+(s.avatar===c?'border-[var(--main)]':'border-transparent')}><Chara id={c} size={56}/></button>)}</div>
       <p className="text-xs">新しいキャラはガチャで手に入ります。</p>
@@ -383,9 +395,36 @@ function Chara({id,size=80}){
     phantom:<><path d="M22 36L12 10L42 28ZM78 36L88 10L58 28Z" fill="#38bdf8" {...o}/><path d="M24 52L76 52L70 62L50 58L30 62Z" fill="#0f172a" stroke="#38bdf8" strokeWidth="3"/></>,
     valkyrie:<><path d="M50 8L62 28L86 22L70 40H30L14 22L38 28Z" fill="#fbbf24" {...o}/><circle cx="50" cy="18" r="5" fill="#fff"/></>,
     abyss:<><path d="M18 32L50 8L82 32L70 40L50 26L30 40Z" fill="#c084fc" {...o}/><circle cx="35" cy="55" r="5" fill="#f43f5e"/><circle cx="65" cy="55" r="5" fill="#f43f5e"/></>};
-  return <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={CHARAS.find(c=>c.id===key)?.name} className="shrink-0">
-    <rect x="2" y="2" width="96" height="96" rx="20" fill={bg}/>
-    <path d="M50 55L4 20V4H24ZM50 55L44 2H66ZM50 55L96 8V34ZM50 55L98 62V86ZM50 55L2 70V50Z" fill={ray}/>
+  const meta=CHARAS.find(c=>c.id===key);
+  const isLim=!!meta?.limited;
+  const gid='cg_'+key;
+  const svg=<svg width={size} height={size} viewBox={isLim?'-14 -14 128 128':'0 0 100 100'} role="img" aria-label={meta?.name} className="shrink-0 overflow-visible">
+    <defs>
+      <radialGradient id={gid+'_bg'} cx="50%" cy="35%" r="65%">
+        <stop offset="0%" stopColor={ray}/>
+        <stop offset="70%" stopColor={bg}/>
+        <stop offset="100%" stopColor="#090418"/>
+      </radialGradient>
+      <linearGradient id={gid+'_gold'} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#fff7b8"/>
+        <stop offset="35%" stopColor="#ffd000"/>
+        <stop offset="70%" stopColor="#ff4fd8"/>
+        <stop offset="100%" stopColor="#38e8ff"/>
+      </linearGradient>
+      <linearGradient id={gid+'_gloss'} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#fff" stopOpacity=".65"/>
+        <stop offset="55%" stopColor="#fff" stopOpacity=".08"/>
+        <stop offset="100%" stopColor="#fff" stopOpacity="0"/>
+      </linearGradient>
+    </defs>
+    {isLim&&<>
+      <circle cx="50" cy="50" r="61" fill="none" stroke={`url(#${gid}_gold)`} strokeWidth="2.5" strokeDasharray="7 5" opacity=".9"/>
+      <path d="M18 52L-8 32L2 54L-6 68L22 72Z" fill={`url(#${gid}_gold)`} stroke={k} strokeWidth="3" opacity=".92"/>
+      <path d="M82 52L108 32L98 54L106 68L78 72Z" fill={`url(#${gid}_gold)`} stroke={k} strokeWidth="3" opacity=".92"/>
+    </>}
+    <rect x="2" y="2" width="96" height="96" rx="22" fill={`url(#${gid}_bg)`}/>
+    <path d="M50 55L4 20V4H24ZM50 55L44 2H66ZM50 55L96 8V34ZM50 55L98 62V86ZM50 55L2 70V50Z" fill={ray} opacity={isLim?'.45':'.95'}/>
+    {isLim&&<circle cx="50" cy="50" r="38" fill="none" stroke="#fff6b3" strokeWidth="1.5" opacity=".55"/>}
     {ears}
     <path d="M18 60Q18 28 50 28T82 60Q82 90 50 90T18 60Z" fill={skin} {...o}/>
     <path d="M70 36Q84 58 74 78Q66 88 52 89Q82 76 70 36Z" fill="#000" opacity=".18"/>
@@ -393,8 +432,17 @@ function Chara({id,size=80}){
     {key!=='niji'&&<><g fill="#fff" stroke={k} strokeWidth="2"><ellipse cx="35" cy="55" rx="8" ry="7"/><ellipse cx="65" cy="55" rx="8" ry="7"/></g><g fill={k}><circle cx="37" cy="56" r="4"/><circle cx="63" cy="56" r="4"/></g><path d="M23 43L45 51M77 43L55 51" stroke={k} strokeWidth="6" strokeLinecap="round"/></>}
     {['hiyo','pen','fukuro'].includes(key)?<path d="M40 66L60 66L50 80Z" fill="#ff9f1c" {...o}/>:<path d="M36 70Q52 74 68 66Q64 84 49 82Q39 81 36 70Z" fill="#fff" {...o}/>}
     {gear[key]}
-    <rect x="2" y="2" width="96" height="96" rx="20" fill="none" stroke={k} strokeWidth="4"/>
+    <path d="M6 18Q50 4 94 18V46Q50 32 6 46Z" fill={`url(#${gid}_gloss)`} pointerEvents="none"/>
+    {isLim&&<g fill="#fff8c4" stroke="#ffbe0b" strokeWidth="1.2">
+      <path d="M12 6l2.5 6.5L21 15l-6.5 2.5L12 24l-2.5-6.5L3 15l6.5-2.5Z"/>
+      <path d="M90 78l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+      <path d="M50 -10l3.5 7.5L61 1l-7.5 3.5L50 12l-3.5-7.5L39 1l7.5-3.5Z"/>
+    </g>}
+    <rect x="2" y="2" width="96" height="96" rx="22" fill="none" stroke={isLim?`url(#${gid}_gold)`:k} strokeWidth={isLim?'5':'4'}/>
   </svg>;
+  if(!isLim)return svg;
+  return <span className="anniv-wrap" style={{width:size+8,height:size+8}}><span className="anniv-inner" style={{width:size,height:size}}>{svg}</span></span>;
+}
 }
 function Reveal({item,onClose}){
   const [tap,setTap]=useState(0);
@@ -493,9 +541,9 @@ function Gacha({s,setS}){
       </div>
       <p className="text-xs text-[var(--sub)]">{activeBanner.desc}（天井：50連でPU確定 / 現在 {s.pity||0}連）</p>
       <div className="flex justify-center items-center gap-3">
-        <div className="relative">
-          <Chara id={BIRTHDAY_PICKUP_ID} size={80}/>
-          <span className="absolute -bottom-1 inset-x-0 rounded-full bg-black/80 text-[10px] font-black text-amber-300">1点PU</span>
+        <div className="relative flex flex-col items-center">
+          <Chara id={BIRTHDAY_PICKUP_ID} size={86}/>
+          <span className="anniv-pill -mt-2 z-10 rounded-full px-3 py-0.5 text-[10px] font-black">✦ 周年1点PU ✦</span>
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">
