@@ -670,7 +670,7 @@ function readFriend(v){
   try{const c=JSON.parse(decodeURIComponent(escape(atob(v.replace(/^MPC:/,'')))));if(!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c.id))return null;
     const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title')==='管理者'?'':t('title'),avatar:t('avatar'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
 }
-function Chat({s,f,onClose,onBlock}){
+function FriendChat({s,f,onClose,onBlock}){
   const [d,setD]=useState(null),[text,setText]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
   const call=async(action,extra)=>{try{const r=await api('/chat',{me:s.pid,to:f.id,action,...extra});if(r.list)setD(r);return r}
     catch(e){setNote(e===429?'送りすぎです。少し待ってください。':e===403?'利用が停止されています。':'通信に失敗しました（'+e+'）。ログインし直してみてください。')}};
@@ -741,7 +741,7 @@ function Social({s,setS}){
           {!friends.length&&<p className="text-sm">先にフレンドを追加してください。</p>}</Card>
         <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
           <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
-    {talk&&<Chat s={s} f={talk} onClose={()=>setTalk(null)} onBlock={()=>{setS(v=>({...v,friends:v.friends.filter(x=>x.id!==talk.id)}));setTalk(null)}}/>}
+    {talk&&<FriendChat s={s} f={talk} onClose={()=>setTalk(null)} onBlock={()=>{setS(v=>({...v,friends:v.friends.filter(x=>x.id!==talk.id)}));setTalk(null)}}/>}
     {who&&<div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
       {(CHARAS.some(c=>c.id===who.avatar)||String(who.avatar).startsWith('ev:'))&&<div className="flex justify-center"><Chara id={who.avatar} size={120}/></div>}
       {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
