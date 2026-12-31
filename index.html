@@ -845,10 +845,47 @@ function Person({p,onClick}){
     {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}
   </button>;
 }
+/* 対戦 */
+const battlePt=(tlog,r)=>r?.start?Math.max(0,(tlog||[]).reduce((n,e)=>e.at>=r.start&&e.at<=r.stop?n+e.xp:n,0)):0;
+const battleCall=(s,extra)=>api('/battle',{name:s.name||'名無しの高校生',avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0],code:s.battle?.code,pt:battlePt(s.tlog,s.battle),...extra});
+const keepBattle=(setS,r)=>setS(v=>({...v,battle:r.room?{code:r.room.code,start:r.room.start,stop:r.room.stop}:null}));
+function Battle({s,setS}){
+  const [d,setD]=useState(null),[join,setJoin]=useState(''),[days,setDays]=useState(3),[chat,setChat]=useState(''),[note,setNote]=useState(''),[sure,setSure]=useState(false);
+  const latest=React.useRef(s);latest.current=s;
+  const call=async extra=>{try{const r=await battleCall(latest.current,extra);if(r.error){setNote(r.error);return}setD(r);keepBattle(setS,r);return r}
+    catch(e){setNote('通信に失敗しました（'+e+'）。ログインし直してみてください。')}};
+  const act=extra=>{setNote('');return call(extra)};
+  useEffect(()=>{if(!LIFF_ID)return;call();const t=setInterval(()=>call(),8000);return()=>clearInterval(t)},[]);
+  if(!LIFF_ID)return <Card className="text-sm">対戦はLINEログインすると遊べます。</Card>;
+  if(!d)return <Card className="text-sm">{note||'読み込み中…'}</Card>;
+  const room=d.room,note_=note&&<p role="status" className="text-sm font-bold">{note}</p>;
+  if(!room)return <>{note_}
+    {d.invites.map(i=><Card key={i.code} className="space-y-2"><p className="text-sm font-black break-all">{i.name}さんから対戦の招待（{i.days}日間）</p><div className="flex gap-2"><Btn onClick={()=>act({action:'join',code:i.code})}>参加する</Btn><Btn ghost onClick={()=>act({action:'decline',code:i.code})}>断る</Btn></div></Card>)}
+    <Card className="space-y-2"><h2 className="font-black">ルームを作る</h2><p className="text-xs">期間中にタスクを完了して得たXPで勝負します。</p>
+      <div className="flex gap-2">{[1,3,7].map(n=><Btn key={n} ghost={days!==n} onClick={()=>setDays(n)}>{n===7?'1週間':n+'日'}</Btn>)}</div>
+      <Btn onClick={()=>act({action:'create',days})}>ルームを作る</Btn></Card>
+    <Card className="space-y-2"><h2 className="font-black">コードで参加</h2><input aria-label="ルームコード" placeholder="ROOM-XXXXX" value={join} onChange={e=>setJoin(e.target.value.toUpperCase())}/><Btn ghost onClick={()=>act({action:'join',code:join.trim()})}>参加する</Btn></Card>
+  </>;
+  const over=room.start&&d.now>=room.stop,top=Math.max(1,...room.members.map(m=>m.pt)),left=room.start?Math.max(0,room.stop-d.now):0,hours=Math.ceil(left/3600000);
+  const winners=room.members.filter(m=>m.pt===top).map(m=>m.name);
+  return <>{note_}
+    <Card className="space-y-2"><p className="text-xl font-black select-all">{room.code}</p>
+      <p className="text-sm font-bold">{!room.start?`参加者を待っています（${room.days}日間の勝負）`:over?(room.members.some(m=>m.pt>0)?'🏆 結果：'+winners.join('・')+'の勝ち！':'対戦終了（得点なし）'):'対戦中！ 残り'+(hours>=24?Math.floor(hours/24)+'日'+(hours%24)+'時間':hours+'時間以内')}</p>
+      {room.members.map((m,n)=><div key={m.id}><p className="text-sm break-all">{room.start?(n+1)+'位　':''}{m.name}{m.me?'（自分）':''}　<b>{m.pt} XP</b></p><div className="h-3 rounded-full border border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:Math.min(100,m.pt/top*100)+'%'}}/></div></div>)}
+      {!room.start&&(room.host?<Btn onClick={()=>act({action:'start'})}>対戦を始める</Btn>:<p className="text-xs">ホストが始めるのを待っています。</p>)}
+      {room.start&&!over&&<p className="text-xs">「今日」のタスクを完了すると得点が増えます。</p>}
+      <Btn ghost onClick={()=>{if(!over&&!sure)return setSure(true);setSure(false);act({action:'leave'})}}>{over?'結果を閉じる':sure?'もう一度押すと退室':'退室'}</Btn></Card>
+    {!room.start&&<Card className="space-y-2"><h2 className="font-black">フレンドを招待</h2>
+      {s.friends.filter(f=>!room.members.some(m=>m.id===f.id)).map(f=>{const sent=room.invited.includes(f.id);return <div key={f.id} className="flex justify-between gap-2"><span className="break-all">{f.name}</span><Btn ghost onClick={()=>{if(!sent)act({action:'invite',to:f.id})}}>{sent?'招待済み':'招待'}</Btn></div>})}
+      {!s.friends.length&&<p className="text-sm">フレンドがいないときは、ルームコードを教えてください。</p>}</Card>}
+    <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map(m=><p key={m.id} className="text-sm break-all">{m.me?'自分':m.name}：{m.body}</p>)}
+      <div className="flex gap-2"><input aria-label="メッセージ" maxLength="200" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={async()=>{if(chat.trim()&&await act({action:'send',text:chat}))setChat('')}}><span className="whitespace-nowrap">送る</span></Btn></div></Card>
+  </>;
+}
 function Social({s,setS}){
   const [talk,setTalk]=useState(null);
-  const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
-  const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
+  const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null);
+  const friends=s.friends,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
   const [world,setWorld]=useState(null),[season,setSeason]=useState(null),[why,setWhy]=useState('');
   useEffect(()=>{if(view!=='ランキング'||scope==='ローカル')return;setWorld(null);setSeason(null);setWhy('');let alive=true;(async()=>{try{
     const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';
@@ -875,10 +912,6 @@ function Social({s,setS}){
     setS(v=>({...v,friends:old?v.friends.map(x=>x.id===f.id?f:x):[...v.friends,f]}));setInput('');setNote(old?'プロフを更新しました。':'追加しました。');
   };
   const copyCard=async()=>{try{await navigator.clipboard.writeText(toCard(s));setNote('プロフカードをコピーしました。')}catch(e){setInput(toCard(s));setNote('入力欄の文字を長押しでコピーしてください。')}};
-  const setRoom=fn=>setS(v=>({...v,room:fn(v.room)}));
-  const open=c=>{setS(v=>({...v,room:{code:c,members:[{id:v.pid,pt:0}],invites:[],chat:[]}}));setNote('')};
-  const point=()=>setS(v=>({...v,xp:(v.xp||0)+Math.round(10*(v.mult||1)),coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
-  const nameOf=id=>id===s.pid?me.name:friends.find(f=>f.id===id)?.name||id;
   const isSeason=scope==='今シーズン',score=p=>(isSeason?p.sxp:p.xp)??-1;
   const source=isSeason?season&&season.list:world;
   const rank=(scope==='ローカル'?[me,...friends]:source?source.map((p,i)=>p.me?{...me,sxp:p.sxp}:{id:p.pid||'g'+i,name:p.name,xp:p.xp,sxp:p.sxp,title:p.title,avatar:p.avatar}):[]).slice().sort((a,b)=>score(b)-score(a));
@@ -906,17 +939,7 @@ function Social({s,setS}){
         {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}</button>
       </Card>)}
     </>}
-    {view==='対戦'&&(!room?<Card className="space-y-2"><p className="text-xs">お試し版：ルームはこの端末内だけで、相手の端末とは同期しません。</p>
-        <Btn onClick={()=>open('ROOM-'+code(3))}>ルームを作る</Btn><input aria-label="ルームコード" placeholder="ROOM-XXX" value={join} onChange={e=>setJoin(e.target.value.toUpperCase())}/>
-        <Btn ghost onClick={()=>/^ROOM-[A-Z0-9]{3}$/.test(join)?open(join):setNote('ROOM-XXX の形で入力してください。')}>入室する</Btn></Card>
-      :<><Card className="space-y-2"><p className="text-xl font-black select-all">{room.code}</p>
-          {room.members.map(m=><div key={m.id}><p className="text-sm break-all">{nameOf(m.id)}　{m.pt}pt</p><div className="h-3 rounded-full border border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:Math.min(100,m.pt)+'%'}}/></div></div>)}
-          <Btn onClick={point}>+10pt記録（10XPと5コイン）</Btn> <Btn ghost onClick={()=>setRoom(()=>null)}>退室</Btn></Card>
-        <Card className="space-y-2"><h2 className="font-black">招待</h2>
-          {friends.filter(f=>!room.members.some(m=>m.id===f.id)).map(f=>{const sent=room.invites.includes(f.id);return <div key={f.id} className="flex justify-between gap-2"><span className="break-all">{f.name}</span><Btn ghost onClick={()=>setRoom(r=>sent?{...r,invites:r.invites.filter(i=>i!==f.id),members:[...r.members,{id:f.id,pt:0}]}:{...r,invites:[...r.invites,f.id]})}>{sent?'承認（お試し）':'招待'}</Btn></div>})}
-          {!friends.length&&<p className="text-sm">先にフレンドを追加してください。</p>}</Card>
-        <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
-          <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
+    {view==='対戦'&&<Battle s={s} setS={setS}/>}
     {talk&&<FriendChat s={s} f={talk} onClose={()=>setTalk(null)} onBlock={()=>{act('remove',talk.id);setTalk(null)}}/>}
     {who&&(()=>{const theme=profileTheme(who.title);return <div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><div className="card relative w-full max-w-xs max-h-full overflow-auto bg-[var(--card)] text-sm break-all" style={theme?{background:theme.bg,border:'2px solid '+theme.line,color:'#fff','--ink':'#fff','--card':'#1a1030','--line':theme.line,'--main':'#ffe9a0','--on':'#1a1030'}:undefined}>
       {theme&&<ThemeDeco t={theme}/>}<div className="relative space-y-1 p-4">
@@ -1043,7 +1066,7 @@ const TUTORIAL=[
   ['surprised','XPとコイン','ふつうの教材なら、1日分を全部やって100XP＝1レベル。コインはタスク1つで50枚（ふつうの場合）。途中までなら、その分だけです。'],
   ['surprised','ランク','ブロンズから始まってGODが一番上。全部ふつうで毎日こなして、GODまで1年かかりますよ。三日坊主さんには無理かも笑'],
   ['start','ガチャ','100コインで1回。ごほうびの券やキャラが当たります。キャラは「プロフ」で写真にできます。'],
-  ['start','交流','フレンドはIDかプロフカードで申請して、相手が承認すると成立。「話す」でチャットできます。「対戦」はまだお試し版で、この端末の中だけです。'],
+  ['start','交流','フレンドはIDかプロフカードで申請して、相手が承認すると成立。「話す」でチャットできます。「対戦」はルームを作って、期間中にタスクを完了して得たXPを競います。'],
   ['surprised','ランキング','「累計」と「今シーズン」があります。シーズンが終わると今季の上位3名に限定称号。参加するには、一度「累計」を開いてくださいね。'],
   ['start','プロフ','名前、写真、自己紹介、称号はここ。称号は条件を達成すると増えます。ログアウトもここです。'],
   ['cry','目標をリセット','「教材」の一番上の「目標と予定を設定し直す」で作り直し。全部消したいなら「プロフ」の下の「目標をリセット」。XPとコインは残ります。'],
@@ -1091,7 +1114,8 @@ function App({line}){
     let days=(v.days||[]).filter(x=>x!==add(0));
     if(sign>0||v.today.tasks.filter(k=>k.done).length>1)days=[...days,add(0)];
     const sxp=v.sample?v.sxp:addSeason(v.sxp,xp-(v.xp||0));
-    return {...v,sxp,xp,coins,miss,days,items,today:{...v.today,tasks:v.today.tasks.map(k=>k.id===task.id&&k.type===task.type?{...k,done:sign>0,log:d}:k)}};
+    const tlog=v.sample?v.tlog:[...(v.tlog||[]).filter(e=>e.at>Date.now()-11*86400000),{at:Date.now(),xp:xp-(v.xp||0)}];
+    return {...v,tlog,sxp,xp,coins,miss,days,items,today:{...v.today,tasks:v.today.tasks.map(k=>k.id===task.id&&k.type===task.type?{...k,done:sign>0,log:d}:k)}};
   });
   const replan=(patch,text)=>{setS(v=>refresh({...v,...patch}));setMsg(text)};
   const [luck,setLuck]=useState(null);
@@ -1106,6 +1130,7 @@ function App({line}){
   const syncRef=React.useRef(null);
   /* XPが増えたらすぐ送る（月末に取りこぼさないように） */
   useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp]);
+  useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
     const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v)},d=await api('/sync',body);
     setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
