@@ -1188,7 +1188,7 @@ function App({line}){
   const sref=React.useRef(s);sref.current=s;
   const syncRef=React.useRef(null);
   /* XPが増えたらすぐ送る（月末に取りこぼさないように） */
-  useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp]);
+  useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp,s.title,s.name,s.avatar]);
   useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
     const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'},d=await api('/sync',body);
