@@ -605,10 +605,18 @@ function LineAuth(){
   const [st,setSt]=useState({wait:!!LIFF_ID}),[err,setErr]=useState('');
   useEffect(()=>{if(!LIFF_ID)return;(async()=>{try{await liff.init({liffId:LIFF_ID});setSt({me:liff.isLoggedIn()?await liff.getProfile():null})}catch(e){setSt({});setErr('LINEに接続できませんでした。LIFF IDと公開URLを確認して、再読み込みしてください。')}})()},[]);
   if(!LIFF_ID)return <App/>;
+  /* LINEアプリ内では連携を確認したら外のブラウザへ移動する */
+  if(st.me&&liff.isInClient())return <ToBrowser/>;
   if(st.me)return <App line={st.me}/>;
   return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">まなびペース</h1>
     {st.wait?<p>確認中…</p>:<Btn onClick={()=>{try{liff.login({redirectUri:location.href})}catch(e){setErr('ログインを開始できませんでした。再読み込みしてください。')}}}>LINEでログイン</Btn>}
     {err&&<p role="alert" className="text-sm font-bold">{err}</p>}</main>;
+}
+function ToBrowser(){
+  const open=()=>liff.openWindow({url:location.origin+location.pathname,external:true});
+  useEffect(()=>{open()},[]);
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">LINE連携OK！</h1>
+    <p className="text-sm">ブラウザで開きます。開かないときは下のボタンを押してください。開いた先で「LINEでログイン」が出たら、もう一度ログインしてください。</p><Btn onClick={open}>ブラウザで開く</Btn></main>;
 }
 function App({line}){
   const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false);
