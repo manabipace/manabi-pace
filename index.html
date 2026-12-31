@@ -278,8 +278,37 @@ const FRAME_GLOW={
   SSR:'0 0 18px rgba(255,226,122,.55)',
   UR:'0 0 22px rgba(255,120,220,.7)'
 };
+/* イベント限定称号の装飾。称号名の言葉で見分ける。[言葉, 記号, 色1, 色2, 大きい飾り, 小さい飾り] */
+const EV_THEMES=[
+  [/クリスマス|メリー|サンタ|聖夜|X'?mas/i,'🎄','#b3122b','#11734a',['🎄','🎄'],['⭐','❄️','🎁','🔔']],
+  [/正月|あけまして|新年|元日|初詣/,'🎍','#a80f1e','#b8860b',['🎍','🗻'],['🌅','🪁','✨','🎍']],
+  [/ハロウィン|トリック|かぼちゃ/,'🎃','#4a1578','#d85a00',['🎃','🎃'],['🦇','👻','🕸️','🌙']],
+  [/バレンタイン|ホワイトデー|チョコ/,'💝','#8c1747','#d94f7e',['💝','🍫'],['💗','🍬','💕','✨']],
+  [/桜|さくら|花見|入学|卒業/,'🌸','#a83368','#d9668f',['🌸','🌸'],['🌸','🌷','🦋','✨']],
+  [/花火|夏|海|祭/,'🎆','#0b1450','#5b1f9e',['🎆','🎇'],['✨','🏮','⭐','🌊']],
+  [/雪|冬/,'⛄','#123a7a','#2a86b8',['⛄','🌲'],['❄️','✨','❄️','⭐']],
+  [/うさぎ|イースター|月見/,'🐰','#2d2a6e','#8a5fc0',['🐰','🌕'],['🥚','✨','🌾','⭐']]
+];
+/* 通常の称号(PLATEにあるもの)以外はイベント限定称号 */
+const evTheme=name=>{if(!name||PLATE[name])return null;
+  const [,icon,a,b,big,small]=EV_THEMES.find(t=>t[0].test(name))||[null,'🎉','#b3123a','#1d7a52',['🎊','🎉'],['✨','🎈','⭐','🎁']];
+  return {icon,a,b,big,small}};
+/* プロフィールの背景。イベント称号と最上位の称号に付ける */
+const profileTheme=name=>{const ev=evTheme(name);
+  if(ev)return {...ev,bg:`linear-gradient(160deg,${ev.a} 0%,#1a1030 55%,${ev.b} 100%)`,line:'#ffe9a0'};
+  const rar=PLATE[name]?.[3];
+  return {GOD:{bg:'linear-gradient(160deg,#8a5a00,#3a2600 55%,#b8860b)',line:'#ffd54a',big:[],small:['✨','⭐','✨','⭐']},
+    ADMIN:{bg:'linear-gradient(160deg,#8a0022,#0a0006 55%,#4a0050)',line:'#ff1744',big:[],small:['✦','✦','✦','✦']},
+    PEAK:{bg:'linear-gradient(160deg,#3a2aa0,#060a2a 55%,#0e6f96)',line:'#6ee7ff',big:[],small:['✨','🌌','✨','⭐']}}[rar]||null};
+function ThemeDeco({t}){
+  const at=(e,style,key)=><span key={key} style={{position:'absolute',lineHeight:1,...style}}>{e}</span>;
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    {t.big[0]&&at(t.big[0],{left:-10,bottom:-6,fontSize:76,opacity:.6},'l')}{t.big[1]&&at(t.big[1],{right:-10,bottom:-6,fontSize:76,opacity:.6},'r')}
+    {[{left:14,top:14,fontSize:22},{right:16,top:20,fontSize:28},{left:20,top:'38%',fontSize:16},{right:18,top:'52%',fontSize:18}].map((st,i)=>at(t.small[i],{...st,opacity:.85},i))}
+  </div>;
+}
 function TitlePlate({name,locked}){
-  const [icon,a,b,rar]=PLATE[name]||['🎉','#b3123a','#2fbf71','SSR'];
+  const ev=evTheme(name),[icon,a,b,rar]=PLATE[name]||[ev?.icon||'🎉',ev?.a||'#b3123a',ev?.b||'#2fbf71','SSR'];
   const poly='polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)';
   const shine=!locked&&rar!=='R';
   return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':!locked&&rar==='ADMIN'?'admin-plate':!locked&&rar==='PEAK'?'peak-plate':'')}>
@@ -289,15 +318,16 @@ function TitlePlate({name,locked}){
       {rar==='ADMIN'&&<path d="M18 8 L-8 -4 L6 14 L-12 18 L12 24 Z M222 8 L248 -4 L234 14 L252 18 L228 24 Z" fill="#ff1744" stroke="#fff" strokeWidth=".8"/>}
     </svg>}
     <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${rar==='ADMIN'?'#fff,#ff1744,#111,#fff,#111,#ff1744,#fff':`${a},${b},#fff,${b},${a}`})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
-      <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,${rar==='ADMIN'?`#000 0%,#000 30%,${a} 62%,${b} 100%`:`#140c2e 0%,${a} 48%,${b} 100%`})`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
+      <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,${rar==='ADMIN'?`#000 0%,#000 30%,${a} 62%,${b} 100%`:`#140c2e 0%,${a} 48%,${b} 100%`})`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}{ev&&!locked?' '+icon:''}</span>
     </span>
   </span>;
 }
 function Profile({s,setS,go}){
   const [sure,setSure]=useState(false);
-  const r=rankOf(s.xp||0),open=[...TITLE_LIST.filter(t=>t[0]==='管理者'?s.isAdmin:!(s.revoked||[]).includes(t[0])&&((s.got||[]).includes(t[0])||t[1](s))).map(t=>t[0]),...(s.got||[]).filter(n=>!TITLE_LIST.some(t=>t[0]===n))],title=open.includes(s.title)?s.title:open[0];
+  const r=rankOf(s.xp||0),open=[...TITLE_LIST.filter(t=>t[0]==='管理者'?s.isAdmin:!(s.revoked||[]).includes(t[0])&&((s.got||[]).includes(t[0])||t[1](s))).map(t=>t[0]),...(s.got||[]).filter(n=>!TITLE_LIST.some(t=>t[0]===n))],title=open.includes(s.title)?s.title:open[0],theme=evTheme(title)&&profileTheme(title);
   return <>
-    <section className="hero space-y-3 p-6 text-center">
+    <section className="hero relative overflow-hidden p-6 text-center" style={theme?{background:theme.bg,border:'2px solid '+theme.line}:undefined}>
+      {theme&&<ThemeDeco t={theme}/>}<div className="relative space-y-3">
       <div className="mx-auto w-fit rounded-full border-4 p-1" style={{borderColor:r.c1}}><div className="overflow-hidden rounded-full"><Chara id={s.avatar} size={112}/></div></div>
       <p className="text-2xl font-black break-all">{s.name||'名無しの高校生'}</p>
       <p><TitlePlate name={title}/></p>
@@ -305,7 +335,7 @@ function Profile({s,setS,go}){
       <p className="text-sm">ID: {s.pid}</p>
       <p className="text-sm font-bold"><b className="mr-2 rounded-full bg-white/20 px-3 py-1">Lv.{levelOf(s.xp)}</b>{s.xp||0} XP　レート {rateOf(s.xp)}</p>
       <XpBar xp={s.xp||0}/>
-    </section>
+    </div></section>
     <div className="grid grid-cols-2 gap-3">{[['📷','写真を変える',()=>document.getElementById('photo')?.scrollIntoView({behavior:'smooth'})],['🎁','ガチャ',go]].map(([i,t,f])=><button key={t} onClick={f} className="card bg-[var(--card)] p-4 text-sm font-black"><span className="block text-2xl">{i}</span>{t}</button>)}</div>
     <Card className="space-y-2"><h2 className="font-black">学習状況</h2><div className="grid grid-cols-3 gap-2 text-center text-xs">{[['累計XP',s.xp||0],['連続日数',streak(s.days||[])],['コイン',s.coins||0]].map(([k,v])=><div key={k} className="rounded-2xl bg-[var(--bg)] py-3"><b className="block text-2xl">{v}</b>{k}</div>)}</div></Card>
     <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
@@ -888,11 +918,12 @@ function Social({s,setS}){
         <Card className="space-y-2"><h2 className="font-black">ルームチャット</h2>{room.chat.map((t,n)=><p key={n} className="text-sm break-all">{me.name}：{t}</p>)}
           <div className="flex gap-2"><input aria-label="メッセージ" value={chat} onChange={e=>setChat(e.target.value)}/><Btn onClick={()=>{if(chat.trim()){setRoom(r=>({...r,chat:[...r.chat,chat.trim()].slice(-50)}));setChat('')}}}><span className="whitespace-nowrap">送る</span></Btn></div></Card></>)}
     {talk&&<FriendChat s={s} f={talk} onClose={()=>setTalk(null)} onBlock={()=>{act('remove',talk.id);setTalk(null)}}/>}
-    {who&&<div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><Card className="w-full max-w-xs max-h-full overflow-auto space-y-1 text-sm break-all">
+    {who&&(()=>{const theme=profileTheme(who.title);return <div role="dialog" aria-label="プロフィール" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-6"><div className="card relative w-full max-w-xs max-h-full overflow-auto bg-[var(--card)] text-sm break-all" style={theme?{background:theme.bg,border:'2px solid '+theme.line,color:'#fff','--ink':'#fff','--card':'#1a1030','--line':theme.line,'--main':'#ffe9a0','--on':'#1a1030'}:undefined}>
+      {theme&&<ThemeDeco t={theme}/>}<div className="relative space-y-1 p-4">
       {(CHARAS.some(c=>c.id===who.avatar)||String(who.avatar).startsWith('ev:'))&&<div className="flex justify-center"><Chara id={who.avatar} size={120}/></div>}
-      {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>
-      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レベル',who.xp===undefined?null:levelOf(who.xp)],['レート',who.xp===undefined?null:rateOf(who.xp)],['称号',who.title],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].filter(([k,v])=>v!=null&&v!==''&&!(k==='ID'&&/^g\d+$/.test(v))).map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
-      {LIFF_ID&&/^MP-/.test(who.id)&&who.id!==s.pid&&!friends.some(f=>f.id===who.id)&&<Btn onClick={()=>{act('request',who.id);setWho(null)}}>フレンド申請</Btn>} <Btn onClick={()=>setWho(null)}>閉じる</Btn></Card></div>}
+      {who.xp!==undefined&&<div className="flex justify-center"><Badge r={rankOf(who.xp)} size={80}/></div>}<p className="text-xl font-black">{who.name}</p>{who.title&&<div className="py-1 text-center"><TitlePlate name={who.title}/></div>}
+      {[['ID',who.id],['ランク',who.xp===undefined?null:rankOf(who.xp).name],['レベル',who.xp===undefined?null:levelOf(who.xp)],['レート',who.xp===undefined?null:rateOf(who.xp)],['連続日数',who.streak],['目標',who.goal],['自己紹介',who.bio]].filter(([k,v])=>v!=null&&v!==''&&!(k==='ID'&&/^g\d+$/.test(v))).map(([k,v])=><p key={k}><b>{k}：</b>{v??'未取得'}</p>)}
+      {LIFF_ID&&/^MP-/.test(who.id)&&who.id!==s.pid&&!friends.some(f=>f.id===who.id)&&<Btn onClick={()=>{act('request',who.id);setWho(null)}}>フレンド申請</Btn>} <Btn onClick={()=>setWho(null)}>閉じる</Btn></div></div></div>})()}
   </>;
 }
 function Gate({onDone}){
