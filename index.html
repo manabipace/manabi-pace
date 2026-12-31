@@ -273,7 +273,7 @@ function Profile({s,setS,go}){
     <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
       <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
         {has?<Chara id={c.id} size={56}/>:<span className="flex h-14 items-center text-3xl text-[var(--sub)]">？</span>}<span>{has?c.name:c.rar+'　未入手'}</span></button>})}</div>
-      <div className="flex flex-wrap gap-2">{(s.chars||[]).filter(c=>c.startsWith('ev:')).map(c=><button key={c} aria-label={'限定アイコン'+c.slice(3)} aria-pressed={s.avatar===c} onClick={()=>setS(v=>({...v,avatar:c}))} className={'rounded-full border-2 '+(s.avatar===c?'border-[var(--main)]':'border-transparent')}><Chara id={c} size={56}/></button>)}</div>
+      <div className="flex flex-wrap gap-2">{(s.chars||[]).filter(c=>c.startsWith('ev:')).map(c=><button key={c} aria-label={'限定プロフィール画像 '+evName(c.slice(3))} aria-pressed={s.avatar===c} onClick={()=>setS(v=>({...v,avatar:c}))} className={'rounded-full border-2 '+(s.avatar===c?'border-[var(--main)]':'border-transparent')}><Chara id={c} size={56}/></button>)}</div>
       <p className="text-xs">新しいキャラはガチャで手に入ります。</p>
     </Card>
     <Card className="space-y-2">
@@ -322,8 +322,15 @@ const CHARAS=[
   {id:'kaeru',name:'拳ガエル',rar:'SR'},{id:'kitsune',name:'雷ギツネ',rar:'SR'},
   {id:'ryu',name:'炎竜キング',rar:'SSR'},
   {id:'niji',name:'ネオンロボ',rar:'UR'}];
+/* イベント限定プロフィール画像。index.html と同じ場所に画像ファイルを置く(正方形がおすすめ) */
+const EV_IMG={'🎅':['サンタ','ev-santa.png'],'🎄':['ツリー','ev-tree.png'],'🎍':['お正月','ev-newyear.png'],'🎃':['ハロウィン','ev-halloween.png'],'🐰':['うさぎ','ev-rabbit.png'],'🌸':['さくら','ev-sakura.png'],'🎆':['花火','ev-hanabi.png'],'⛄':['雪だるま','ev-snowman.png']};
+const evName=k=>EV_IMG[k]?.[0]||k;
+function EvImg({k,size}){
+  const [ng,setNg]=useState(false),img=EV_IMG[k];
+  return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--mark)]" style={{width:size,height:size,fontSize:size*.62}}>{img&&!ng?<img src={img[1]} alt="" onError={()=>setNg(true)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:k}</span>;
+}
 function Chara({id,size=80}){
-  if(String(id).startsWith('ev:'))return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--mark)]" style={{width:size,height:size,fontSize:size*.62}}>{String(id).slice(3)}</span>;
+  if(String(id).startsWith('ev:'))return <EvImg key={id} k={String(id).slice(3)} size={size}/>;
   const key=id||'aoru',k='#12102a',o={stroke:k,strokeWidth:4,strokeLinejoin:'round',strokeLinecap:'round'};
   /* [背景1, 背景2, 顔の色] */
   const [bg,ray,skin]={aoru:['#ff3d5a','#ff7a45','#fff'],mochi:['#5b2be0','#8b4dff','#3b3b55'],hiyo:['#ff8a00','#ffb800','#ffe23d'],fukuro:['#0f8f5f','#22c07a','#b5743f'],pen:['#0077ff','#00c2ff','#2b3570'],kaeru:['#d61f3c','#ff4d5e','#5ee04a'],kitsune:['#1b2a7a','#3550d8','#ff8a1f'],ryu:['#7a0c12','#ff5a14','#18c9a7'],niji:['#2a0a5e','#d11fd6','#c9d6ea']}[key]||['#444','#666','#fff'];
@@ -385,7 +392,7 @@ function Reveal({item,onClose}){
   </div>;
 }
 function Gacha({s,setS}){
-  const pool=poolOf(s.rewards),coins=s.coins||0,inv=s.inv||[];
+  const pool=s.isAdmin?poolOf(s.rewards):DEF,coins=s.coins||0,inv=s.inv||[];
   const [show,setShow]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
   const ready=Object.keys(RAR).every(k=>pool[k].length);
   const save=(k,list)=>setS(v=>({...v,rewards:{...poolOf(v.rewards),[k]:list}}));
@@ -444,11 +451,13 @@ function Gacha({s,setS}){
     {inv.map(t=><Card key={t.id} className="flex items-center gap-3"><b style={{color:RAR[t.rar][0]}}>{t.rar}</b><span className="flex-1 min-w-0 break-all">{t.text}</span><Btn ghost onClick={()=>use(t)}>使う</Btn></Card>)}
     <h2 className="pt-2 font-black">図鑑</h2>
     <Card className="space-y-2">{ORDER.map(k=>{const got=pool[k].filter(t=>(s.dex||[]).includes(t)).length;return <details key={k}><summary className="font-bold" style={{color:RAR[k][0]}}>{k}　{got}/{pool[k].length}</summary>{pool[k].map((t,i)=><p key={i} className="text-sm py-1 break-all">{(s.dex||[]).includes(t)?t:'？？？'}</p>)}</details>})}</Card>
-    <h2 className="pt-2 font-black">報酬を編集</h2>
+    {s.isAdmin&&<>
+    <h2 className="pt-2 font-black">報酬を編集（管理者のみ）</h2>
     {Object.keys(RAR).map(k=><Card key={k} className="space-y-2"><b style={{color:RAR[k][0]}}>{k}</b>
       {pool[k].map((text,n)=><div key={n} className="flex gap-2"><input aria-label={k+'の報酬'} value={text} onChange={e=>save(k,pool[k].map((o,i)=>i===n?e.target.value:o))}/><button className="shrink-0 text-xs underline" onClick={()=>save(k,pool[k].filter((_,i)=>i!==n))}>削除</button></div>)}
       <div className="flex gap-2"><input value={draft[k]} placeholder="新しい報酬" onChange={e=>setDraft({...draft,[k]:e.target.value})}/><Btn ghost onClick={()=>{if(draft[k].trim()){save(k,[...pool[k],draft[k].trim()]);setDraft({...draft,[k]:''})}}}><span className="whitespace-nowrap">追加</span></Btn></div>
     </Card>)}
+    </>}
   </>;
 }
 function Monster({s,done,all}){
@@ -748,7 +757,7 @@ function Admin(){
   const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
   const [tl,setTl]=useState([]),[busy,setBusy]=useState(false);
   const evT=[...new Set([...PRE.map(x=>x[1]),...(d?.camps||[]).map(x=>x.title).filter(Boolean)])];
-  const boxes=(head,list)=><div><p className="text-xs font-bold">{head}</p><div className="grid grid-cols-2 gap-1">{list.map(t=><label key={t} className="flex items-center gap-2 text-sm"><input type="checkbox" style={{width:20,height:20}} checked={tl.includes(t)} onChange={()=>setTl(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}/><span className="break-all">{t.replace('icon:','')}</span></label>)}</div></div>;
+  const boxes=(head,list)=><div><p className="text-xs font-bold">{head}</p><div className="grid grid-cols-2 gap-1">{list.map(t=><label key={t} className="flex items-center gap-2 text-sm"><input type="checkbox" style={{width:20,height:20}} checked={tl.includes(t)} onChange={()=>setTl(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}/><span className="break-all">{t.startsWith('icon:')?evName(t.slice(5)):t}</span></label>)}</div></div>;
   const many=async(action,done)=>{setBusy(true);try{
     const list=action==='revoke'?tl.filter(t=>t!=='蒼き新星'):tl;
     if(action==='give'&&(+f.coins||+f.xp))await api('/admin',{action,uids:sel,coins:f.coins,xp:f.xp});
@@ -773,12 +782,12 @@ function Admin(){
     <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
       {boxes('称号（複数選べます）',TITLE_LIST.map(t=>t[0]).filter(t=>t!=='管理者'))}
       {boxes('イベント限定称号',evT)}
-      {boxes('イベント限定アイコン',['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i))}
-      <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・アイコンを剥奪</Btn></Card>
+      {boxes('イベント限定プロフィール画像',['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i))}
+      <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・画像を剥奪</Btn></Card>
     <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
       <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
       {ci('name','イベント名')}{ci('title','報酬の称号')}
-      <label className="block text-xs font-bold">報酬アイコン<select value={c.icon} onChange={e=>setC({...c,icon:e.target.value})}>{['','🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=><option key={i} value={i}>{i||'なし'}</option>)}</select></label>
+      <label className="block text-xs font-bold">報酬プロフィール画像<select value={c.icon} onChange={e=>setC({...c,icon:e.target.value})}>{['','🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=><option key={i} value={i}>{i?evName(i):'なし'}</option>)}</select></label>
       {ci('coins','コイン','number')}{ci('xp','XP','number')}{ci('goal','クエスト：完了するタスク数（0なら全員に配布）','number')}{ci('start','開始日','date')}{ci('stop','終了日','date')}
       <Btn onClick={()=>c.name?call({action:'camp',...c},'登録しました。'):setNote('イベント名を入れてください。')}>イベントを登録</Btn>
       {(d.camps||[]).map(x=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{x.name}（{x.start}〜{x.stop}）</span><button className="shrink-0 underline" onClick={()=>call({action:'campdel',id:x.id},'削除しました。')}>削除</button></div>)}</Card>
@@ -837,7 +846,7 @@ function App({line}){
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
       const fresh=d.gifts.filter(g=>!(c.claimed||[]).includes(g.id));
       setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>String(g.title||'').startsWith('icon:')?((id)=>({...a,coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,chars:g.revoke?(a.chars||[]).filter(c=>c!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]}))('ev:'+g.title.slice(5)):g.revoke?{...a,got:(a.got||[]).filter(t=>t!==g.title),revoked:[...new Set([...(a.revoked||[]),g.title])],title:a.title===g.title?'':a.title,claimed:[...(a.claimed||[]),g.id]}:({...a,revoked:(a.revoked||[]).filter(t=>t!==g.title),coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
-      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'アイコン'+g.title.slice(5):'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
+      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
       await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
     }
   }catch(e){}finally{busy=false}};sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
@@ -867,7 +876,7 @@ function App({line}){
     {tab!=='今日'&&!title&&<div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>}
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
     {s.mult>1&&<p className="rounded-xl bg-[var(--mark)] p-3 text-sm font-black">🎉 XP{s.mult}倍イベント開催中！</p>}
-    {tab==='今日'&&(s.camps||[]).filter(c=>add(0)>=c.start&&add(0)<=c.stop).map(c=><Card key={c.id} className="text-sm"><b>🎊 {c.name}（{c.stop}まで）</b><p>{(s.campDone||[]).includes(c.id)?'報酬は受け取り済みです。':'クエスト：タスクを'+c.goal+'個完了（'+Math.min(c.goal,(s.qlog?.[c.id]||[]).length)+'/'+c.goal+'）'}</p><p>報酬：{[c.title&&'称号「'+c.title+'」',c.icon&&'アイコン'+c.icon,c.coins&&c.coins+'コイン',c.xp&&c.xp+'XP'].filter(Boolean).join('、')}</p></Card>)}
+    {tab==='今日'&&(s.camps||[]).filter(c=>add(0)>=c.start&&add(0)<=c.stop).map(c=><Card key={c.id} className="text-sm"><b>🎊 {c.name}（{c.stop}まで）</b><p>{(s.campDone||[]).includes(c.id)?'報酬は受け取り済みです。':'クエスト：タスクを'+c.goal+'個完了（'+Math.min(c.goal,(s.qlog?.[c.id]||[]).length)+'/'+c.goal+'）'}</p><p>報酬：{[c.title&&'称号「'+c.title+'」',c.icon&&'プロフィール画像「'+evName(c.icon)+'」',c.coins&&c.coins+'コイン',c.xp&&c.xp+'XP'].filter(Boolean).join('、')}</p></Card>)}
     {s.sample&&<Card className="text-sm">今はサンプルの教材が入っています。<button className="underline font-bold" onClick={()=>replan({items:[],sample:false,today:null,xp:0,days:[]},'サンプルを消しました。')}>消して自分の教材を登録</button></Card>}
     {msg&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{msg}</p>}
 
