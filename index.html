@@ -1024,9 +1024,10 @@ const applyGift=(a,g)=>{
 const isAuto=g=>!!(g.auto||g.revoke||g.xp<0);
 const giftText=g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+(g.title.startsWith('icon:chara:')?CHARAS.find(c=>c.id===g.title.slice(11))?.name||g.title.slice(11):evName(g.title.slice(5)))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、');
 const mailGifts=s=>(s.mail||[]).filter(g=>!(s.claimed||[]).includes(g.id));
-const unread=s=>mailGifts(s).length+(s.news||[]).filter(n=>n.id>(s.readNews||0)).length;
+const unread=s=>mailGifts(s).length+(s.news||[]).filter(n=>n.id>(s.readNews||0)).length+(s.replies||[]).filter(n=>n.id>(s.readReply||0)).length;
 function Mailbox({s,setS,onClose,onClaim}){
-  const [seen]=useState(s.readNews||0),gifts=mailGifts(s),news=s.news||[];
+  const [seen]=useState(s.readNews||0),[seenR]=useState(s.readReply||0),gifts=mailGifts(s),news=s.news||[],replies=s.replies||[];
+  useEffect(()=>{const top=Math.max(0,...replies.map(n=>n.id));if(top>(s.readReply||0))setS(v=>({...v,readReply:top}))},[replies.length]);
   useEffect(()=>{const top=Math.max(0,...news.map(n=>n.id));if(top>(s.readNews||0))setS(v=>({...v,readNews:top}))},[news.length]);
   const claim=list=>{setS(v=>list.filter(g=>!(v.claimed||[]).includes(g.id)).reduce(applyGift,v));onClaim()};
   return <div role="dialog" aria-label="お知らせ" className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"><Card className="w-full max-w-sm max-h-full overflow-auto space-y-3 text-sm">
@@ -1036,6 +1037,8 @@ function Mailbox({s,setS,onClose,onClaim}){
     {gifts.map(g=><div key={g.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--mark)] p-3"><span className="break-all font-bold">🎁 {giftText(g)}</span><Btn onClick={()=>{if(!s.sample)claim([g])}}><span className="whitespace-nowrap">受け取る</span></Btn></div>)}
     {gifts.length>1&&!s.sample&&<Btn ghost onClick={()=>claim(gifts)}>すべて受け取る</Btn>}
     {!gifts.length&&<p>受け取れるプレゼントはありません。</p>}
+    {replies.length>0&&<h3 className="pt-2 font-black">運営からの返信</h3>}
+    {replies.map(n=><div key={n.id} className="border-t border-[var(--line)] pt-2"><p className="whitespace-pre-wrap break-all text-xs text-[var(--sub)]">あなた：{n.question}</p><p className="whitespace-pre-wrap break-all">{n.id>seenR&&<span className="mr-1 rounded-full bg-[#e11d48] px-2 text-[10px] text-white">NEW</span>}{n.body}</p><p className="text-xs text-[var(--sub)]">{new Date(n.at).toLocaleDateString('ja-JP')}</p></div>)}
     <h3 className="pt-2 font-black">運営からの告知</h3>
     {news.map(n=><div key={n.id} className="border-t border-[var(--line)] pt-2"><p className="break-all font-black">{n.id>seen&&<span className="mr-1 rounded-full bg-[#e11d48] px-2 text-[10px] text-white">NEW</span>}{n.title}</p><p className="text-xs text-[var(--sub)]">{new Date(n.at).toLocaleDateString('ja-JP')}</p><p className="whitespace-pre-wrap break-all">{n.body}</p></div>)}
     {!news.length&&<p>告知はまだありません。</p>}
@@ -1045,7 +1048,7 @@ function Admin(){
   const [d,setD]=useState(null),[sel,setSel]=useState([]),[f,setF]=useState({coins:'',xp:'',title:'',mult:2,hours:24}),[note,setNote]=useState('');
   const call=async(body,done)=>{try{setD(await api('/admin',body));setNote(done||'')}catch(e){setNote('失敗しました（'+e+'）。一度ログアウトして入り直してください。')}};
   useEffect(()=>{call({action:'list'})},[]);
-  const [nw,setNw]=useState({title:'',body:''});
+  const [nw,setNw]=useState({title:'',body:''}),[re,setRe]=useState({});
   const [c,setC]=useState({name:'',title:'',icon:'',coins:0,xp:0,goal:0,start:add(0),stop:add(7)});
   const ci=(k,l,type='text')=><label className="block text-xs font-bold">{l}<input type={type} value={c[k]} onChange={e=>setC({...c,[k]:e.target.value})}/></label>;
   const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
@@ -1080,6 +1083,8 @@ function Admin(){
     <Card className="space-y-3"><h2 className="font-black">届いたコメント（{(d.fb||[]).length}件）</h2>
       <button className="text-sm underline" onClick={()=>call({action:'list'},'更新しました。')}>更新する</button>
       {(d.fb||[]).map(m=>{const u=d.users.find(x=>x.uid===m.uid);return <div key={m.id} className="border-b border-[var(--line)] pb-2 text-sm"><p className="text-xs font-bold">[{m.kind}] {u?.name||'名無し'}（LINE：{m.name}） {new Date(m.at).toLocaleString('ja-JP')}</p><p className="whitespace-pre-wrap break-all">{m.body}</p>
+        {(d.replies||[]).filter(x=>x.fb_id===m.id).map((x,i)=><p key={i} className="my-1 whitespace-pre-wrap break-all rounded-2xl bg-[var(--mark)] p-2">返信済み：{x.body}</p>)}
+        {m.kind!=='通報'&&<div className="my-2 space-y-2"><textarea aria-label="返信" rows="2" maxLength="500" placeholder="返信を書く" value={re[m.id]||''} onChange={e=>setRe({...re,[m.id]:e.target.value})}/><Btn onClick={async()=>{const text=(re[m.id]||'').trim();if(!text)return setNote('返信の内容を入力してください。');await call({action:'reply',id:m.id,text},'返信を送りました。');setRe(v=>({...v,[m.id]:''}))}}>返信を送る</Btn></div>}
         <button className="mr-4 underline" onClick={()=>{setSel([m.uid]);setNote((u?.name||m.name)+'さんを選択しました。下の「配布」から贈れます。')}}>この人を選択</button><button className="underline" onClick={()=>call({action:'fbdel',id:m.id},'削除しました。')}>削除</button></div>})}
       {!(d.fb||[]).length&&<p className="text-sm">まだありません。</p>}</Card>
     <Card className="space-y-2"><h2 className="font-black">ユーザー（{sel.length}人選択中）</h2>
@@ -1192,7 +1197,7 @@ function App({line}){
   useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
     const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'},d=await api('/sync',body);
-    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[],news:d.news||[],mail:d.gifts.filter(g=>!isAuto(g))}));
+    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[],news:d.news||[],replies:d.replies||[],mail:d.gifts.filter(g=>!isAuto(g))}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal){
       const auto=d.gifts.filter(isAuto);
