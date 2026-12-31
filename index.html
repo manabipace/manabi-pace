@@ -1009,9 +1009,9 @@ const TUTORIAL=[
   ['start','プロフ','名前、写真、自己紹介、称号はここ。称号は条件を達成すると増えます。ログアウトもここです。'],
   ['cry','目標をリセット','「教材」の一番上の「目標と予定を設定し直す」で作り直し。全部消したいなら「プロフ」の下の「目標をリセット」。XPとコインは残ります。'],
   ['panic','クレーム・リクエスト','「プロフ」の下の「運営へのリクエスト・クレーム」から送れます。ボクへの悪口も届きますからね？'],
-  ['end','以上！','この説明は「プロフ」の「使い方をもう一度見る」でまた見られます。…べ、別に寂しくないですけど。さっさと始めてください。']];
+  ['end','以上！','このチュートリアルはいつでもここから見れるよ。ホームの右上の「？使い方」か、「プロフ」の下の「使い方をもう一度見る」です。…べ、別に寂しくないですけど。']];
 /* お試し中は true（管理者だけに表示）。全員に出すときは false にする */
-const TUTORIAL_ADMIN_ONLY=true;
+const TUTORIAL_ADMIN_ONLY=false;
 function Tutorial({onDone}){
   const [n,setN]=useState(0),[mood,title,text]=TUTORIAL[n],last=n===TUTORIAL.length-1;
   return <main className="mx-auto max-w-md px-4 py-8 space-y-4">
@@ -1111,7 +1111,7 @@ function App({line}){
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
     {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
-      <span className="rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-4 py-2 font-black">🪙 {s.coins||0}</span></header>
+      {(!TUTORIAL_ADMIN_ONLY||s.isAdmin)&&<button className="shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs font-black" onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>？使い方</button>}<span className="shrink-0 rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-3 py-2 font-black">🪙 {s.coins||0}</span></header>
     :title?<header className="py-2 text-center"><p className="text-xs font-bold tracking-[.35em] text-[var(--sub)]">{title[0]}</p><h1 className="text-2xl font-black">{title[1]}</h1></header>
     :<header className="flex items-end justify-between">
       <h1 className="text-2xl font-black">{label(add(0))}</h1>
