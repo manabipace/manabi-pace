@@ -121,7 +121,7 @@ function Panda({mood,size=72}){
 }
 const percent=items=>items.length?Math.floor(items.reduce((n,i)=>n+Math.min(1,i.done/i.total),0)/items.length*100):0;
 const EXCUSE=['布団の引力が観測史上最大だったため','机の掃除が想像以上に盛り上がったため','5分だけの動画が3時間あったため','消しゴムと真剣に向き合っていたため','明日の自分を過大評価していたため'];
-const LUCK=['大吉：当てずっぽうが当たる気配。でも△はつけよう','中吉：シャーペンの芯が折れない1日','小吉：おやつを食べると公式を1つ思い出す','末吉：付箋を貼っただけで満足しないこと','凶：「ちょっと仮眠」は朝まで続く'];
+const LUCK=['大吉：当てずっぽうが当たる気配','中吉：シャーペンの芯が折れない1日','小吉：おやつを食べると公式を1つ思い出す','末吉：付箋を貼っただけで満足しないこと','凶：「ちょっと仮眠」は朝まで続く'];
 const TITLES=['見習いハンター','付箋の使い手','×と和解した者','締切を見切る者','伝説の前倒し勢'];
 function streak(days){let n=days.includes(add(0))?0:1,c=0;while(days.includes(add(-n))){n++;c++}return c}
 const TIERS=[['ブロンズ','#a85f2a','#f0b88a'],['シルバー','#8591a5','#e8edf5'],['ゴールド','#d89a00','#ffe36b'],['ダイヤモンド','#1697d8','#a8f4ff'],['プラチナ','#2ea98c','#d5fff2'],['エリート','#23963a','#a6ff7a'],['レジェンド','#d9263f','#ffc04a'],['マスター','#7a2ff0','#ff8fe0'],['GOD','#ff7a00','#fff27a']];
@@ -151,7 +151,7 @@ function Badge({r,size=56}){
       <text x="50" y="102" textAnchor="middle" fontSize="23" fontWeight="900" fill="#fff" stroke={O} strokeWidth="6" paintOrder="stroke">{T===8?'GOD':'I'.repeat(r.div)}</text></g>}
   </svg>;
 }
-const TITLE_LIST=[['見習いハンター',()=>true,'最初から'],['三日坊主ブレイカー',s=>streak(s.days||[])>=3,'3日連続'],['×と和解した者',s=>(s.miss||0)>=10,'×△を合計10個'],['締切を見切る者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['SSRに愛された者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['アオルを黙らせた者',s=>percent(s.items)>=100,'目標100％']];
+const TITLE_LIST=[['見習いハンター',()=>true,'最初から'],['三日坊主ブレイカー',s=>streak(s.days||[])>=3,'3日連続'],['討伐の鬼',s=>(s.xp||0)>=1000,'累計1000XP'],['締切を見切る者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['SSRに愛された者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['アオルを黙らせた者',s=>percent(s.items)>=100,'目標100％']];
 function Home({s,tasks}){
   const days=s.days||[],left=tasks.filter(t=>!t.done).length;
   return <><section className="hero p-5 space-y-4">
@@ -229,25 +229,38 @@ const STAR='M50 4L63 33L96 37L71 59L78 92L50 75L22 92L29 59L4 37L37 33Z';
 /* 免許証の写真に使える、まなびペースのキャラ */
 const CHARAS=[
   {id:'aoru',name:'アオルくん',rar:null},
-  {id:'mochi',name:'もちねこ',rar:'N'},{id:'hiyo',name:'ひよっこ受験生',rar:'N'},
-  {id:'fukuro',name:'夜ふかしフクロウ',rar:'R'},{id:'pen',name:'ガリ勉ペンギン',rar:'R'},
-  {id:'kaeru',name:'はちまきカエル',rar:'SR'},{id:'kitsune',name:'キツネ先輩',rar:'SR'},
-  {id:'ryu',name:'りゅう博士',rar:'SSR'},
-  {id:'niji',name:'にじ雲の主',rar:'UR'}];
+  {id:'mochi',name:'シャドウ忍猫',rar:'N'},{id:'hiyo',name:'ボムひよこ',rar:'N'},
+  {id:'fukuro',name:'スナイプ梟',rar:'R'},{id:'pen',name:'DJペンギン',rar:'R'},
+  {id:'kaeru',name:'拳ガエル',rar:'SR'},{id:'kitsune',name:'雷ギツネ',rar:'SR'},
+  {id:'ryu',name:'炎竜キング',rar:'SSR'},
+  {id:'niji',name:'ネオンロボ',rar:'UR'}];
 function Chara({id,size=80}){
-  if(!id||id==='aoru')return <Panda mood="start" size={size}/>;
-  const k='#241c52',o={stroke:k,strokeWidth:3,strokeLinejoin:'round',strokeLinecap:'round'};
-  const eyes=(y=52,dx=15)=><g fill={k}><circle cx={50-dx} cy={y} r="4"/><circle cx={50+dx} cy={y} r="4"/></g>;
-  const art={
-    mochi:<><path d="M20 45L18 16L40 30Q50 27 60 30L82 16L80 45Q95 82 50 85Q5 82 20 45Z" fill="#fff6ec" {...o}/>{eyes(54)}<path d="M43 64q4 5 7 0q4 5 7 0" fill="none" {...o}/></>,
-    hiyo:<><circle cx="50" cy="56" r="34" fill="#ffe066" {...o}/><path d="M46 22q4-14 10-4" fill="none" {...o}/>{eyes(48,13)}<path d="M42 60h16l-8 9z" fill="#ff9f43" {...o}/></>,
-    fukuro:<><path d="M18 20L34 30Q50 24 66 30L82 20Q90 80 50 90Q10 80 18 20Z" fill="#a9784f" {...o}/><g fill="#fff" {...o}><circle cx="36" cy="48" r="14"/><circle cx="64" cy="48" r="14"/></g><path d="M28 47h16M56 47h16" {...o}/><path d="M44 60l6 10l6-10z" fill="#ffb020" {...o}/></>,
-    pen:<><ellipse cx="50" cy="54" rx="34" ry="38" fill="#35426b" {...o}/><ellipse cx="50" cy="64" rx="23" ry="25" fill="#fff"/><g fill="#fff" {...o}><circle cx="37" cy="44" r="11"/><circle cx="63" cy="44" r="11"/></g><path d="M48 44h4" {...o}/>{eyes(44,13)}<path d="M43 58h14l-7 8z" fill="#ff9f43" {...o}/></>,
-    kaeru:<><g fill="#72cf6a" {...o}><circle cx="30" cy="30" r="13"/><circle cx="70" cy="30" r="13"/><ellipse cx="50" cy="60" rx="39" ry="28"/></g>{eyes(30,20)}<path d="M14 47q36-10 72 0" stroke="#e8414f" strokeWidth="8" fill="none"/><path d="M34 66q16 12 32 0" fill="none" {...o}/></>,
-    kitsune:<><path d="M14 12L40 30Q50 27 60 30L86 12Q90 60 50 90Q10 60 14 12Z" fill="#f28c33" {...o}/><path d="M22 56Q40 60 50 84Q60 60 78 56Q70 78 50 90Q30 78 22 56Z" fill="#fff"/><path d="M30 50l12 4M70 50l-12 4" {...o}/><circle cx="50" cy="78" r="5" fill={k}/></>,
-    ryu:<><path d="M32 30L22 8M68 30L78 8" stroke="#e8b23a" strokeWidth="7" strokeLinecap="round"/><ellipse cx="50" cy="56" rx="35" ry="32" fill="#4fc3b5" {...o}/>{eyes(48,14)}<g fill="none" {...o}><circle cx="36" cy="48" r="10"/><circle cx="64" cy="48" r="10"/><path d="M46 48h8"/></g><ellipse cx="50" cy="70" rx="18" ry="11" fill="#bff0e6" {...o}/><path d="M18 66Q4 68 6 80M82 66q14 2 12 14" fill="none" {...o}/></>,
-    niji:<><path d="M12 62Q12 14 50 14T88 62" fill="none" stroke="#ff5d73" strokeWidth="7"/><path d="M20 62Q20 23 50 23T80 62" fill="none" stroke="#ffc53d" strokeWidth="7"/><path d="M28 62Q28 32 50 32T72 62" fill="none" stroke="#4db8ff" strokeWidth="7"/><path d="M24 88a15 15 0 01-2-30a20 20 0 0136-8a17 17 0 0121 14a12 12 0 01-4 24z" fill="#fff" {...o}/>{eyes(68,11)}<path d="M44 76q6 6 12 0" fill="none" {...o}/></>};
-  return <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={CHARAS.find(c=>c.id===id)?.name} className="shrink-0">{art[id]}</svg>;
+  const key=id||'aoru',k='#12102a',o={stroke:k,strokeWidth:4,strokeLinejoin:'round',strokeLinecap:'round'};
+  /* [背景1, 背景2, 顔の色] */
+  const [bg,ray,skin]={aoru:['#ff3d5a','#ff7a45','#fff'],mochi:['#5b2be0','#8b4dff','#3b3b55'],hiyo:['#ff8a00','#ffb800','#ffe23d'],fukuro:['#0f8f5f','#22c07a','#b5743f'],pen:['#0077ff','#00c2ff','#2b3570'],kaeru:['#d61f3c','#ff4d5e','#5ee04a'],kitsune:['#1b2a7a','#3550d8','#ff8a1f'],ryu:['#7a0c12','#ff5a14','#18c9a7'],niji:['#2a0a5e','#d11fd6','#c9d6ea']}[key]||['#444','#666','#fff'];
+  const ears=<g fill={key==='aoru'?k:skin} {...o}>{key==='aoru'?<><circle cx="22" cy="34" r="13"/><circle cx="78" cy="34" r="13"/></>:['mochi','kitsune','fukuro'].includes(key)?<path d="M16 50L18 12L44 32ZM84 50L82 12L56 32Z"/>:null}</g>;
+  const gear={
+    aoru:<><path d="M20 40Q22 14 50 14T80 40Q50 30 20 40Z" fill="#2457ff" {...o}/><path d="M62 33L96 38Q88 47 66 43Z" fill="#2457ff" {...o}/><path d="M53 18l-10 13h8l-5 10l14-15h-8z" fill="#ffe23d"/></>,
+    mochi:<><path d="M19 66Q50 56 81 66Q76 90 50 90T19 66Z" fill="#e8264a" {...o}/><path d="M17 42Q50 30 83 42" fill="none" stroke="#e8264a" strokeWidth="8"/></>,
+    hiyo:<><path d="M36 30L40 6L49 18L56 4L60 18L70 10L65 31Z" fill="#ff3d5a" {...o}/><g fill="#7de8ff" {...o}><circle cx="36" cy="33" r="10"/><circle cx="64" cy="33" r="10"/></g></>,
+    fukuro:<><circle cx="66" cy="54" r="15" fill="none" stroke="#ffe23d" strokeWidth="5"/><path d="M66 35v10M66 63v10M47 54h10M75 54h10" stroke="#ffe23d" strokeWidth="3"/></>,
+    pen:<><path d="M18 56Q14 16 50 16T82 56" fill="none" stroke="#ffe23d" strokeWidth="8"/><g fill="#ff3d9a" {...o}><rect x="9" y="46" width="16" height="28" rx="7"/><rect x="75" y="46" width="16" height="28" rx="7"/></g></>,
+    kaeru:<><path d="M19 40Q50 24 81 40L79 48Q50 36 21 48Z" fill="#fff" {...o}/><circle cx="50" cy="36" r="5" fill="#e8264a"/></>,
+    kitsune:<path d="M55 8L38 34h11l-7 18l24-30H54l10-14z" fill="#ffe23d" {...o}/>,
+    ryu:<><path d="M28 36L12 8L44 28ZM72 36L88 8L56 28Z" fill="#ffd23d" {...o}/><path d="M42 30Q40 14 50 8Q52 18 60 18Q62 26 56 32Z" fill="#ff5a14" {...o}/></>,
+    niji:<><path d="M50 30V12" {...o}/><circle cx="50" cy="11" r="6" fill="#39ffb6" {...o}/><rect x="21" y="44" width="58" height="19" rx="8" fill={k}/><path d="M28 53h14M58 53h14" stroke="#39ffb6" strokeWidth="6" strokeLinecap="round"/></>};
+  return <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={CHARAS.find(c=>c.id===key)?.name} className="shrink-0">
+    <rect x="2" y="2" width="96" height="96" rx="20" fill={bg}/>
+    <path d="M50 55L4 20V4H24ZM50 55L44 2H66ZM50 55L96 8V34ZM50 55L98 62V86ZM50 55L2 70V50Z" fill={ray}/>
+    {ears}
+    <path d="M18 60Q18 28 50 28T82 60Q82 90 50 90T18 60Z" fill={skin} {...o}/>
+    <path d="M70 36Q84 58 74 78Q66 88 52 89Q82 76 70 36Z" fill="#000" opacity=".18"/>
+    {key==='aoru'&&<g fill={k}><ellipse cx="34" cy="54" rx="11" ry="12"/><ellipse cx="66" cy="54" rx="11" ry="12"/></g>}
+    {key!=='niji'&&<><g fill="#fff" stroke={k} strokeWidth="2"><ellipse cx="35" cy="55" rx="8" ry="7"/><ellipse cx="65" cy="55" rx="8" ry="7"/></g><g fill={k}><circle cx="37" cy="56" r="4"/><circle cx="63" cy="56" r="4"/></g><path d="M23 43L45 51M77 43L55 51" stroke={k} strokeWidth="6" strokeLinecap="round"/></>}
+    {['hiyo','pen','fukuro'].includes(key)?<path d="M40 66L60 66L50 80Z" fill="#ff9f1c" {...o}/>:<path d="M36 70Q52 74 68 66Q64 84 49 82Q39 81 36 70Z" fill="#fff" {...o}/>}
+    {gear[key]}
+    <rect x="2" y="2" width="96" height="96" rx="20" fill="none" stroke={k} strokeWidth="4"/>
+  </svg>;
 }
 function Reveal({item,onClose}){
   const [tap,setTap]=useState(0);
@@ -379,20 +392,19 @@ function Task({task,item,onRecord,onUndo}){
   const bad=!n||n>max||(+x)+(+t)>n;
   return <Card>
     <div className="flex items-center gap-3">
-      <button aria-label={task.done?'記録を取り消す':'記録する'} onClick={()=>task.done?onUndo(task):setOpen(!open)}
+      <button aria-label={task.done?'記録を取り消す':'記録する'} disabled={!task.done&&!max} onClick={()=>{if(task.done)return onUndo(task);setOpen(false);onRecord(task,{n:Math.min(task.amount,max),x:0,t:0})}}
         className={'h-9 w-9 shrink-0 rounded-full border-2 border-[var(--main)] font-black '+(task.done?'bg-[var(--main)] text-[var(--on)]':'')}>{task.done?'✓':''}</button>
       <div className="min-w-0 flex-1">
         <div className="font-bold">{item.name}</div>
-        <div className="text-xs text-[var(--sub)]">{review?'よみがえった×△':'新しい敵'}、期限 {label(item.due)}</div>
-        {task.done&&<div className="text-xs">+{task.log.xp||0}XP +{task.log.coin||0}コイン、×{task.log.x} △{task.log.t}(丸を押すと取り消し)</div>}
+        <div className="text-xs text-[var(--sub)]">{review?'復活した敵':'新しい敵'}、期限 {label(item.due)}</div>
+        {task.done&&<div className="text-xs">+{task.log.xp||0}XP +{task.log.coin||0}コイン(丸を押すと取り消し)</div>}
+        {!task.done&&<button className="text-xs underline" onClick={()=>setOpen(!open)}>一部だけ終わった</button>}
       </div>
       <div className="text-2xl font-black">{task.done?task.log.n:task.amount}<span className="text-xs">{item.unit}</span></div>
     </div>
     {open&&!task.done&&<div className="mt-3 space-y-2">
-      <div className="grid grid-cols-3 gap-2">
-        <Num name="倒した数" v={n} set={setN} max={max}/><Num name="× 間違えた" v={x} set={setX} max={max}/><Num name="△ 迷った" v={t} set={setT} max={max}/>
-      </div>
-      {bad&&<p className="text-xs">倒した数は1〜{max}、×と△の合計は倒した数以内にしてください。</p>}
+      <Num name="倒した数" v={n} set={setN} max={max}/>
+      {bad&&<p className="text-xs">1〜{max}で入力してください。</p>}
       <Btn disabled={bad} onClick={()=>{onRecord(task,{n:+n,x:+x,t:+t});setOpen(false)}}>記録する</Btn>
     </div>}
   </Card>;
@@ -710,7 +722,7 @@ function App({line}){
         <div className="flex justify-between gap-2"><b>{i.name}{i.paused?'(冬眠中)':''}</b>
           <button className="text-xs underline shrink-0" onClick={()=>del===i.id?replan({items:s.items.filter(j=>j.id!==i.id)},'削除しました。'):setDel(i.id)}>{del===i.id?'もう一度押して削除':'削除'}</button></div>
         <div className="my-2 h-2 rounded bg-[var(--line)]"><div className="h-2 rounded bg-[var(--main)]" style={{width:100-i.done/i.total*100+'%'}}/></div>
-        <p className="text-xs">残りHP {i.total-i.done}/{i.total}{i.unit}、×{i.x} △{i.t}、期限 {label(i.due)}</p>
+        <p className="text-xs">残りHP {i.total-i.done}/{i.total}{i.unit}、期限 {label(i.due)}</p>
         {need>i.daily&&<p className="text-xs font-bold">間に合わせるには1日{need}{i.unit}必要です(目安は{i.daily})。</p>}
       </Card>})}
       <Card className="space-y-3">
