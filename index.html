@@ -55,12 +55,18 @@ body .hero{border-radius:32px}
 body nav>div{background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #ffffff80;box-shadow:0 12px 32px #1f165030}
 /* 神格の称号 */
 .god-plate{animation:godGlow 1.6s ease-in-out infinite}
-@keyframes godGlow{50%{filter:brightness(1.35) drop-shadow(0 0 10px #ffd000)}}
+@keyframes godGlow{50%{filter:brightness(1.35) drop-shadow(0 0 10px var(--god,#ffd000))}}
 body[data-tab="プロフ"][data-lux="1"]{--bg:#3a2600;--card:#4a3200;--ink:#fff6c9;--sub:#f0d57a;--line:#ffd54a;--main:#ffd54a;--on:#3a2600;--mark:#8a6400;color-scheme:dark;min-height:100vh;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#ffe58a,transparent),radial-gradient(circle at 50% 0,#fff0a0,#d99a00 25%,#3a2600 65%) fixed;background-size:130px 150px,170px 190px,auto}
 body[data-tab="プロフ"][data-lux="1"] .card{border:2px solid #ffd54a;box-shadow:0 0 20px #ffc40077,inset 0 0 18px #ffd54a33}
 body[data-tab="プロフ"][data-lux="1"] .hero{color:#3a2600;background:linear-gradient(135deg,#a87400,#ffe77a 30%,#fffbe0 48%,#f4bd20 70%,#9a6800);border:3px double #fff6c0;box-shadow:0 0 40px #ffc400}
 body[data-tab="プロフ"][data-lux="1"] .hero .bg-white\/20{background:#3a260055}
 @media(prefers-reduced-motion:reduce){.god-plate{animation:none}}
+body[data-tab="プロフ"][data-lux="1"][data-god="不動明王"]{--bg:#070a2c;--card:#10164a;--ink:#f2f4ff;--sub:#aab4ee;--line:#ff7a2a;--main:#ff8a3d;--on:#0a0e30;--mark:#8a2a00;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#ff9a4a,transparent),radial-gradient(circle at 50% 0,#ff5a14,#12309e 28%,#070a2c 65%) fixed;background-size:130px 150px,170px 190px,auto}
+body[data-tab="プロフ"][data-lux="1"][data-god="不動明王"] .card{box-shadow:0 0 20px #ff5a1477,inset 0 0 18px #ff7a2a33}
+body[data-tab="プロフ"][data-lux="1"][data-god="不動明王"] .hero{color:#fff;background:linear-gradient(135deg,#0d2280,#1b3fc0 35%,#ff5a00 75%,#ffb000);border-color:#fff;box-shadow:0 0 40px #ff5a14}
+body[data-tab="プロフ"][data-lux="1"][data-god="極楽浄土"]{--bg:#1e1438;--card:#33204f;--ink:#fff4fa;--sub:#e0c2e8;--line:#8ff0e0;--main:#8ff0e0;--on:#1e1438;--mark:#7a2a60;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#ffc2dc,transparent),radial-gradient(circle at 50% 0,#ff8fc0,#2a5a70 28%,#1e1438 65%) fixed;background-size:130px 150px,170px 190px,auto}
+body[data-tab="プロフ"][data-lux="1"][data-god="極楽浄土"] .card{box-shadow:0 0 20px #ff8fc077,inset 0 0 18px #8ff0e033}
+body[data-tab="プロフ"][data-lux="1"][data-god="極楽浄土"] .hero{color:#3a1a50;background:linear-gradient(135deg,#ffc2dc,#fff 35%,#c9fff2 65%,#8fe6d8);border-color:#fff;box-shadow:0 0 40px #ff8fc0}
 .admin-plate{transform:scale(1.12);margin:6px 0;animation:ownerGlow 3s linear infinite}
 @keyframes ownerGlow{0%,100%{filter:drop-shadow(0 0 8px #ff1744)}50%{filter:drop-shadow(0 0 18px #8b2cff) brightness(1.35)}}
 body[data-tab="プロフ"][data-owner="1"] .hero{background:linear-gradient(120deg,#0a0006,#6e0019,#ff1744,#2a0050,#6e0019,#0a0006);background-size:300% 100%;animation:ownerFlow 6s linear infinite}
@@ -264,8 +270,8 @@ Object.assign(PLATE,{'不死鳥':['🪽','#a30b3b','#ffb020','UR']});
 Object.assign(PLATE,{'戦神':['⚔️','#3b0a0a','#d4a017','UR']});
 Object.assign(PLATE,{'阿修羅':['👺','#3a0030','#ff2a55','UR']});
 Object.assign(PLATE,{'唯我独尊':['👑','#1a0533','#c99a2e','UR']});
-Object.assign(PLATE,{'不動明王':['🗡️','#14104a','#ff5a00','GOD']});
-Object.assign(PLATE,{'極楽浄土':['🪷','#b8649a','#ffd86b','GOD']});
+Object.assign(PLATE,{'不動明王':['🗡️','#12309e','#ff4a00','GOD']});
+Object.assign(PLATE,{'極楽浄土':['🪷','#d6457f','#2fc4b2','GOD']});
 Object.assign(PLATE,{'仏陀':['☸️','#8a5a00','#ffdf4d','GOD']});
 Object.assign(PLATE,{'人類最高到達点':['🌌','#000000','#ffcf33','GOD']});
 PLATE['管理者']=['👑','#4a0014','#ff1744','ADMIN']; // 漆黒×深紅（仏陀の金色と区別）
@@ -302,7 +308,8 @@ const evTheme=name=>{if(!name||PLATE[name])return null;
 /* プロフィールの背景。イベント称号と最上位の称号に付ける */
 const profileTheme=name=>{const ev=evTheme(name);
   if(ev)return {...ev,bg:`linear-gradient(160deg,${ev.a} 0%,#1a1030 55%,${ev.b} 100%)`,line:'#ffe9a0'};
-  const rar=PLATE[name]?.[3];
+  const rar=PLATE[name]?.[3],skin=GOD_SKIN[name];
+  if(skin)return {bg:skin.bg,line:skin.line,big:[],small:[PLATE[name][0],'✨',PLATE[name][0],'✨']};
   return {GOD:{bg:'linear-gradient(160deg,#8a5a00,#3a2600 55%,#b8860b)',line:'#ffd54a',big:[],small:['✨','⭐','✨','⭐']},
     ADMIN:{bg:'linear-gradient(160deg,#8a0022,#0a0006 55%,#4a0050)',line:'#ff1744',big:[],small:['✦','✦','✦','✦']},
     PEAK:{bg:'linear-gradient(160deg,#3a2aa0,#060a2a 55%,#0e6f96)',line:'#6ee7ff',big:[],small:['✨','🌌','✨','⭐']}}[rar]||null};
@@ -313,17 +320,22 @@ function ThemeDeco({t}){
     {[{left:14,top:14,fontSize:22},{right:16,top:20,fontSize:28},{left:20,top:'38%',fontSize:16},{right:18,top:'52%',fontSize:18}].map((st,i)=>at(t.small[i],{...st,opacity:.85},i))}
   </div>;
 }
+/* 金色以外の神格。glow=枠の光 bg=プロフの背景 line=枠線 */
+const GOD_SKIN={
+  '不動明王':{glow:'0 0 12px #ffd0b0,0 0 30px #ff4a00,0 0 54px #1f4bff',flare:'#ff4a00',line:'#ff7a2a',bg:'linear-gradient(160deg,#12309e,#070a2c 55%,#b83200)'},
+  '極楽浄土':{glow:'0 0 12px #fff,0 0 30px #ff8fc0,0 0 54px #3fe0cc',flare:'#ff8fc0',line:'#8ff0e0',bg:'linear-gradient(160deg,#c23a74,#2a1a4a 55%,#138a7e)'}
+};
 function TitlePlate({name,locked}){
   const ev=evTheme(name),[icon,a,b,rar]=PLATE[name]||[ev?.icon||'🎉',ev?.a||'#b3123a',ev?.b||'#2fbf71','SSR'];
   const poly='polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)';
   const shine=!locked&&rar!=='R';
-  return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':!locked&&rar==='ADMIN'?'admin-plate':!locked&&rar==='PEAK'?'peak-plate':'')}>
+  return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':!locked&&rar==='ADMIN'?'admin-plate':!locked&&rar==='PEAK'?'peak-plate':'')} style={GOD_SKIN[name]?{'--god':GOD_SKIN[name].flare}:undefined}>
     {!locked&&(rar==='SSR'||rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <path d="M10 22 L2 12 L16 16 Z M230 22 L238 12 L224 16 Z" fill={b} opacity=".9"/>
       {(rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill={rar==='ADMIN'?'#fff':'#fff6a8'}/>}
       {rar==='ADMIN'&&<path d="M18 8 L-8 -4 L6 14 L-12 18 L12 24 Z M222 8 L248 -4 L234 14 L252 18 L228 24 Z" fill="#ff1744" stroke="#fff" strokeWidth=".8"/>}
     </svg>}
-    <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${rar==='ADMIN'?'#fff,#ff1744,#111,#fff,#111,#ff1744,#fff':`${a},${b},#fff,${b},${a}`})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
+    <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${rar==='ADMIN'?'#fff,#ff1744,#111,#fff,#111,#ff1744,#fff':`${a},${b},#fff,${b},${a}`})`,clipPath:poly,boxShadow:locked?'none':GOD_SKIN[name]?.glow||FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
       <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,${rar==='ADMIN'?`#000 0%,#000 30%,${a} 62%,${b} 100%`:`#140c2e 0%,${a} 48%,${b} 100%`})`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}{ev&&!locked?' '+icon:''}</span>
     </span>
   </span>;
@@ -1173,7 +1185,7 @@ function App({line}){
       if(next.slice().sort().join()!==old.slice().sort().join()){setS(v=>({...v,qlog:{...v.qlog,[c.id]:next}}));return}
     }},[s]);
   useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
-  useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';const rar=s.title==='管理者'&&!s.isAdmin?'':PLATE[s.title]?.[3];document.body.dataset.lux=rar==='GOD'||rar==='ADMIN'||rar==='PEAK'?'1':'';document.body.dataset.peak=rar==='PEAK'?'1':'';document.body.dataset.owner=rar==='ADMIN'?'1':''},[tab,s.goal,s.title,s.isAdmin]);
+  useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';const rar=s.title==='管理者'&&!s.isAdmin?'':PLATE[s.title]?.[3];document.body.dataset.lux=rar==='GOD'||rar==='ADMIN'||rar==='PEAK'?'1':'';document.body.dataset.peak=rar==='PEAK'?'1':'';document.body.dataset.owner=rar==='ADMIN'?'1':'';document.body.dataset.god=GOD_SKIN[s.title]?s.title:''},[tab,s.goal,s.title,s.isAdmin]);
   useEffect(()=>{if(s.sample)return;const n=TITLE_LIST.filter(t=>t[0]!=='管理者'&&!(s.got||[]).includes(t[0])&&t[1](s)).map(t=>t[0]);if(n.length)setS(v=>({...v,got:[...(v.got||[]),...n]}))},[s]);
   const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール'],管理:['ADMIN','管理者パネル']},title=TITLES[tab];
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
