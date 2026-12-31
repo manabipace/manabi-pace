@@ -97,6 +97,8 @@ const seasonInfo=(d=new Date())=>{
   // 2026年12月までシーズン1、2027年1月以降も月跨ぎで管理（2027年2月=シーズン2、3月=シーズン3）
   const num=y<2027||(y===2027&&m===1)?1:Math.max(2,(y-2027)*12+m);
   const endDay=new Date(y,m,0).getDate();
+  /* シーズン1だけは2026年12月〜2027年1月の2か月 */
+  if(num===1)return {num,label:'シーズン1（2026/12〜2027/1）',range:'2026/12/1〜2027/1/31'};
   return {num,label:`シーズン${num}（${y}/${m}）`,range:`${y}/${m}/1〜${y}/${m}/${endDay}`};
 };
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -177,6 +179,9 @@ function streak(days){let n=days.includes(add(0))?0:1,c=0;while(days.includes(ad
 const TIERS=[['ブロンズ','#a85f2a','#f0b88a'],['シルバー','#8591a5','#e8edf5'],['ゴールド','#d89a00','#ffe36b'],['ダイヤモンド','#1697d8','#a8f4ff'],['プラチナ','#2ea98c','#d5fff2'],['エリート','#23963a','#a6ff7a'],['レジェンド','#d9263f','#ffc04a'],['マスター','#7a2ff0','#ff8fe0'],['チャンピオン','#b3123f','#ffd86b'],['アルティメット','#141a6e','#7df3ff'],['GOD','#ff7a00','#fff27a']];
 const NEED=[0,300,600,1000,1500,2000,2600,3200,3900,4600,5400,6200,7000,7900,8800,9700,10700,11700,12800,13900,15100,18200,21000,24000,28000,32000,36500];
 const RANKS=NEED.map((need,n)=>{const tier=n<24?Math.floor(n/3):n-16,div=n<24?n%3+1:0,t=TIERS[tier];return {n,need,tier,div,c1:t[1],c2:t[2],name:t[0]+(div?' '+'I'.repeat(div):''),next:NEED[n+1]}});
+/* 今シーズンに獲得したXP（タスクとクエストの分だけ） */
+const addSeason=(c,n)=>{const num=seasonInfo().num;return {n:num,xp:Math.max(0,(c?.n===num?c.xp:0)+n)}};
+const seasonXp=s=>s.sxp?.n===seasonInfo().num?s.sxp.xp:0;
 const rankOf=xp=>RANKS[Math.max(0,NEED.filter(v=>xp>=v).length-1)];
 /* レベル:100XPごとに1上がる（上限なし） */
 const LV_XP=100,levelOf=xp=>Math.floor((xp||0)/LV_XP)+1;
@@ -205,7 +210,7 @@ function Badge({r,size=56}){
 }
 const lv=s=>rankOf(s.xp||0).n,run=s=>streak(s.days||[]),days=s=>new Set(s.days||[]).size;
 const revived=s=>{let back=false,n=0,prev=null;for(const d of [...new Set(s.days||[])].sort()){const g=prev?diff(prev,d):1;if(g>=5){back=true;n=1}else n=g===1?n+1:1;if(back&&n>=7)return true;prev=d}return false};
-const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=26,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用'],['シーズン1 王者',()=>false,'シーズン1 グローバル1位'],['シーズン1 準王者',()=>false,'シーズン1 グローバル2位'],['シーズン1 第3位',()=>false,'シーズン1 グローバル3位']];
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=26,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用'],['シーズン1 王者',()=>false,'シーズン1 今季ランキング1位'],['シーズン1 準王者',()=>false,'シーズン1 今季ランキング2位'],['シーズン1 第3位',()=>false,'シーズン1 今季ランキング3位']];
 const XpBar=({xp})=><div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(xp%LV_XP)/LV_XP*100+'%'}}/></div>;
 function Home({s,tasks,go}){
   const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
@@ -259,6 +264,7 @@ PLATE['人類最高到達点']=['🌌','#1b0b6b','#19d3ff','PEAK'];
 PLATE['シーズン1 王者']=['👑','#7a0026','#ffd54a','GOD'];
 PLATE['シーズン1 準王者']=['🥈','#334155','#e2e8f0','UR'];
 PLATE['シーズン1 第3位']=['🥉','#6b2e0a','#fdba74','SSR'];
+for(let n=2;n<=120;n++)for(const k of ['王者','準王者','第3位'])PLATE['シーズン'+n+' '+k]=PLATE['シーズン1 '+k];
 const FRAME_GLOW={
   PEAK:'0 0 12px #fff,0 0 30px #38e8ff,0 0 54px #8b5cff',
   ADMIN:'0 0 14px #fff,0 0 30px #ffd700,0 0 52px #ff2ad4,0 0 78px #22d3ee',
@@ -799,14 +805,14 @@ function Social({s,setS}){
   const [talk,setTalk]=useState(null);
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
   const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
-  const [world,setWorld]=useState(null),[why,setWhy]=useState('');
-  useEffect(()=>{if(view!=='ランキング'||scope!=='グローバル')return;setWorld(null);setWhy('');let alive=true;(async()=>{try{
+  const [world,setWorld]=useState(null),[season,setSeason]=useState(null),[why,setWhy]=useState('');
+  useEffect(()=>{if(view!=='ランキング'||scope==='ローカル')return;setWorld(null);setSeason(null);setWhy('');let alive=true;(async()=>{try{
     const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';
-    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru'})});
+    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru',season:seasonInfo().num,sxp:seasonXp(s)})});
     if(!res.ok)throw res.status+(tok?'':'・トークンなし');
     const data=await res.json();
-    if(alive)setWorld(Array.isArray(data?.list)?data.list:GLOBAL);
-  }catch(e){if(alive){setWhy(String(e));setWorld(GLOBAL)}}})();return()=>{alive=false}},[view,scope]);
+    if(alive){setSeason(data?.season||false);setWorld(Array.isArray(data?.list)?data.list:GLOBAL)}
+  }catch(e){if(alive){setWhy(String(e));setSeason(false);setWorld(GLOBAL)}}})();return()=>{alive=false}},[view,scope]);
   const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
   const [req,setReq]=useState([]),latest=React.useRef(s);latest.current=s;
   const sync=async(action='list',to)=>{const v=latest.current;
@@ -829,7 +835,9 @@ function Social({s,setS}){
   const open=c=>{setS(v=>({...v,room:{code:c,members:[{id:v.pid,pt:0}],invites:[],chat:[]}}));setNote('')};
   const point=()=>setS(v=>({...v,xp:(v.xp||0)+Math.round(10*(v.mult||1)),coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
   const nameOf=id=>id===s.pid?me.name:friends.find(f=>f.id===id)?.name||id;
-  const rank=(scope==='ローカル'?[me,...friends]:world?world.map((p,i)=>p.me?me:{id:p.pid||'g'+i,name:p.name,xp:p.xp,title:p.title,avatar:p.avatar}):[]).slice().sort((a,b)=>(b.xp??-1)-(a.xp??-1));
+  const isSeason=scope==='今シーズン',score=p=>(isSeason?p.sxp:p.xp)??-1;
+  const source=isSeason?season&&season.list:world;
+  const rank=(scope==='ローカル'?[me,...friends]:source?source.map((p,i)=>p.me?{...me,sxp:p.sxp}:{id:p.pid||'g'+i,name:p.name,xp:p.xp,sxp:p.sxp,title:p.title,avatar:p.avatar}):[]).slice().sort((a,b)=>score(b)-score(a));
   return <>
     {tabs(['フレンド','ランキング','対戦'],view,setView)}
     {note&&<p role="status" className="text-sm font-bold">{note}</p>}
@@ -843,12 +851,14 @@ function Social({s,setS}){
       {!friends.length&&<Card className="text-sm">まだフレンドがいません。</Card>}
       {friends.map(f=><Card key={f.id} className="space-y-2"><Person p={f} onClick={()=>setWho(f)}/>{LIFF_ID&&<Btn ghost onClick={()=>setTalk(f)}>話す</Btn>}</Card>)}
     </>}
-    {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
-      {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':`${seasonInfo().label}（${seasonInfo().range}）上位50人。ユーザー名とXPが全員に公開されます。`}</p>}
+    {view==='ランキング'&&<>{tabs(['ローカル','累計','今シーズン'],scope,setScope)}
+      {scope==='累計'&&<p className="text-xs">{world===null?'読み込み中…':why?'取得できませんでした（エラー：'+why+'）':'累計XPの上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
+      {isSeason&&<p className="text-xs">{season===null?'読み込み中…':season===false?'今季ランキングを取得できませんでした。'+why:`${seasonInfo().label}（${seasonInfo().range}）に獲得したXPの上位50人。シーズンが切り替わると、上位3名に限定称号を配ります。`}</p>}
+      {isSeason&&season&&!rank.length&&<Card className="text-sm">まだ今季のXPを獲得した人がいません。</Card>}
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
         <b className="w-12 shrink-0 text-center">{n===0?'🥇1位':n===1?'🥈2位':n===2?'🥉3位':(n+1)+'位'}</b>
         {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
-        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">{p.xp===undefined?'レート 未取得':`Lv.${levelOf(p.xp)}　レート ${rateOf(p.xp)}`}</p></div>
+        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">{p.xp===undefined?'レート 未取得':`Lv.${levelOf(p.xp)}　レート ${rateOf(p.xp)}`}</p>{isSeason&&<p className="text-sm font-black">今季 {p.sxp||0} XP</p>}</div>
         {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}</button>
       </Card>)}
     </>}
@@ -964,32 +974,6 @@ function Admin(){
       {boxes('イベント限定称号',evT)}
       {boxes('配布プロフィール画像（キャラ＋限定）',[...CHARAS.filter(c=>c.id!=='aoru').map(c=>'icon:chara:'+c.id),...['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i)])}
       <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・画像を剥奪</Btn></Card>
-    <Card className="space-y-2"><h2 className="font-black">月次シーズン グローバル上位3名 称号配布</h2>
-      {(()=>{const cur=seasonInfo(),prevDate=new Date();prevDate.setDate(0);const prev=seasonInfo(prevDate);
-        return <>
-          <p className="text-xs text-[var(--sub)]">1か月区切り（{cur.range}）。前月締め（{prev.label}）と当月（{cur.label}）を選べます（AI不使用）。</p>
-          {[prev,cur].filter((sn,idx,arr)=>idx===0||sn.num!==arr[0].num).map(sn=>
-            <div key={sn.num} className="space-y-1.5 rounded-2xl border border-[var(--line)] p-2.5">
-              <p className="text-xs font-black">{sn.label}（{sn.range}）</p>
-              {[['1位','王者',300,500],['2位','準王者',200,300],['3位','第3位',100,150]].map(([rankLabel,suffix,bonusCoins,bonusXp])=>{
-                const titleName=`シーズン${sn.num} ${suffix}`;
-                return <div key={titleName} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-bold">{rankLabel}：{titleName}</span>
-                  <Btn ghost onClick={async()=>{
-                    if(sel.length!==1)return setNote('対象ユーザーを1人だけ選択してください。');
-                    setBusy(true);
-                    try{
-                      await api('/admin',{action:'give',uids:sel,title:titleName,coins:bonusCoins,xp:bonusXp});
-                      await call({action:'list'},titleName+' を配布しました。');
-                    }catch(e){setNote('配布に失敗しました（'+e+'）。')}
-                    setBusy(false);
-                  }}>配布（+{bonusCoins}コイン）</Btn>
-                </div>;
-              })}
-            </div>
-          )}
-        </>;
-      })()}</Card>
     <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
       <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
       {ci('name','イベント名')}{ci('title','報酬の称号')}
@@ -1034,7 +1018,8 @@ function App({line}){
     const coins=(v.coins||0)+sign*(d.coin||0),miss=Math.max(0,(v.miss||0)+sign*(d.x+d.t));
     let days=(v.days||[]).filter(x=>x!==add(0));
     if(sign>0||v.today.tasks.filter(k=>k.done).length>1)days=[...days,add(0)];
-    return {...v,xp,coins,miss,days,items,today:{...v.today,tasks:v.today.tasks.map(k=>k.id===task.id&&k.type===task.type?{...k,done:sign>0,log:d}:k)}};
+    const sxp=v.sample?v.sxp:addSeason(v.sxp,xp-(v.xp||0));
+    return {...v,sxp,xp,coins,miss,days,items,today:{...v.today,tasks:v.today.tasks.map(k=>k.id===task.id&&k.type===task.type?{...k,done:sign>0,log:d}:k)}};
   });
   const replan=(patch,text)=>{setS(v=>refresh({...v,...patch}));setMsg(text)};
   const [luck,setLuck]=useState(null);
@@ -1046,8 +1031,11 @@ function App({line}){
 
   useEffect(()=>{const h=()=>!LIFF_ID&&location.hash==='#owner-7k3m9q'&&setS(v=>({...v,isAdmin:true}));window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   const sref=React.useRef(s);sref.current=s;
+  const syncRef=React.useRef(null);
+  /* XPが増えたらすぐ送る（月末に取りこぼさないように） */
+  useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
-    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[])},d=await api('/sync',body);
+    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v)},d=await api('/sync',body);
     setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
@@ -1069,14 +1057,15 @@ function App({line}){
           return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
         },x);
       });
-      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
+      const fresh=d.gifts.filter(g=>g&&!(c.claimed||[]).includes(g.id));
+      if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
       await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
     }
-  }catch(e){}finally{busy=false}};sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
+  }catch(e){}finally{busy=false}};syncRef.current=sync;sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
   useEffect(()=>{if(s.sample||!s.goal||!s.camps?.length)return;const now=add(0);
     for(const c of s.camps){if(now<c.start||now>c.stop||(s.campDone||[]).includes(c.id))continue;
       const old=s.qlog?.[c.id]||[],mine=(s.today?.tasks||[]).map(t=>s.today.date+t.id+t.type),done=(s.today?.tasks||[]).filter(t=>t.done&&s.today.date===now).map(t=>now+t.id+t.type),next=[...old.filter(k=>!mine.includes(k)),...done];
-      if(next.length>=c.goal){setS(v=>(v.campDone||[]).includes(c.id)?v:{...v,campDone:[...(v.campDone||[]),c.id],coins:(v.coins||0)+c.coins,xp:(v.xp||0)+c.xp,got:c.title?[...new Set([...(v.got||[]),c.title])]:v.got,revoked:(v.revoked||[]).filter(t=>t!==c.title),chars:c.icon?[...new Set([...(v.chars||[]),'ev:'+c.icon])]:v.chars});setMsg('🎉 '+c.name+'の報酬を受け取りました！');return}
+      if(next.length>=c.goal){setS(v=>(v.campDone||[]).includes(c.id)?v:{...v,campDone:[...(v.campDone||[]),c.id],coins:(v.coins||0)+c.coins,xp:(v.xp||0)+c.xp,sxp:addSeason(v.sxp,c.xp),got:c.title?[...new Set([...(v.got||[]),c.title])]:v.got,revoked:(v.revoked||[]).filter(t=>t!==c.title),chars:c.icon?[...new Set([...(v.chars||[]),'ev:'+c.icon])]:v.chars});setMsg('🎉 '+c.name+'の報酬を受け取りました！');return}
       if(next.slice().sort().join()!==old.slice().sort().join()){setS(v=>({...v,qlog:{...v.qlog,[c.id]:next}}));return}
     }},[s]);
   useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
