@@ -111,17 +111,20 @@ function simulate(items,mode,start,len,pending=[],ev=[]){
 }
 function refresh(s){
   const date=add(0);
-  const kept=s.today?.date===date?s.today.tasks.filter(t=>t.done&&s.items.some(i=>i.id===t.id)):[];
-  const fresh=simulate(s.items,s.mode,0,1,[],s.events)[0].tasks.filter(t=>!kept.some(k=>k.id===t.id&&k.type===t.type));
-  return {...s,today:{date,tasks:[...kept,...fresh]}};
+  const items=Array.isArray(s.items)?s.items:[];
+  const events=Array.isArray(s.events)?s.events:[];
+  const kept=s.today?.date===date&&Array.isArray(s.today?.tasks)?s.today.tasks.filter(t=>t&&t.done&&items.some(i=>i.id===t.id)):[];
+  const sim=simulate(items,s.mode,0,1,[],events);
+  const fresh=(sim[0]?.tasks||[]).filter(t=>!kept.some(k=>k.id===t.id&&k.type===t.type));
+  return {...s,items,events,today:{date,tasks:[...kept,...fresh]}};
 }
 const mk=(id,name,unit,total,done,days,pri,daily,x=0,t=0)=>({id,name,unit,total,done,due:add(days),pri,daily,x,t});
 const sample=()=>refresh({mode:'goal',sample:true,items:[
   mk('a','数学 青チャート','問',120,36,14,3,6,3,2),
   mk('b','英単語 1900','語',600,200,20,2,30),
   mk('c','共通テスト過去問 国語','年分',8,2,30,1,1)]});
-function load(){let s;try{const v=JSON.parse(localStorage.getItem(KEY));if(v?.items)s=v.today?.date===add(0)?v:refresh(v)}catch(e){}s=s||sample();
-  return {...s,pid:s.pid||newId(),isAdmin:!LIFF_ID&&(s.isAdmin||location.hash==='#owner-7k3m9q'),friends:s.friends||[],dex:s.dex||(s.inv||[]).map(i=>i.text)}}
+function load(){let s;try{const raw=localStorage.getItem(KEY);const v=raw?JSON.parse(raw):null;if(v&&Array.isArray(v.items)){const cleanItems=v.items.filter(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&Number.isFinite(+i.total)&&+i.total>0).map(i=>({...i,total:+i.total,done:Math.max(0,Math.min(+i.total,+i.done||0)),x:Math.max(0,+i.x||0),t:Math.max(0,+i.t||0),pri:[1,2,3].includes(+i.pri)?+i.pri:2,daily:Math.max(1,+i.daily||1)}));const base={...v,items:cleanItems,events:Array.isArray(v.events)?v.events:[]};s=base.today?.date===add(0)&&Array.isArray(base.today?.tasks)?base:refresh(base)}}catch(e){}s=s||sample();
+  return {...s,pid:s.pid||newId(),isAdmin:!LIFF_ID&&(s.isAdmin||location.hash==='#owner-7k3m9q'),friends:Array.isArray(s.friends)?s.friends:[],dex:Array.isArray(s.dex)?s.dex:(Array.isArray(s.inv)?s.inv.map(i=>i?.text).filter(Boolean):[])}}
 
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const code=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
@@ -699,9 +702,13 @@ function Social({s,setS}){
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
   const friends=s.friends,room=s.room,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
   const [world,setWorld]=useState(null),[why,setWhy]=useState('');
-  useEffect(()=>{if(view!=='ランキング'||scope!=='グローバル')return;setWorld(null);(async()=>{try{
-    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru'})});
-    if(!res.ok)throw res.status+(liff.getIDToken()?'':'・トークンなし');setWorld((await res.json()).list)}catch(e){setWhy(String(e));setWorld(false)}})()},[view,scope]);
+  useEffect(()=>{if(view!=='ランキング'||scope!=='グローバル')return;setWorld(null);setWhy('');let alive=true;(async()=>{try{
+    const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';
+    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru'})});
+    if(!res.ok)throw res.status+(tok?'':'・トークンなし');
+    const data=await res.json();
+    if(alive)setWorld(Array.isArray(data?.list)?data.list:GLOBAL);
+  }catch(e){if(alive){setWhy(String(e));setWorld(GLOBAL)}}})();return()=>{alive=false}},[view,scope]);
   const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
   const [req,setReq]=useState([]),latest=React.useRef(s);latest.current=s;
   const sync=async(action='list',to)=>{const v=latest.current;
@@ -794,7 +801,7 @@ function ToBrowser(){
   return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">LINE連携OK！</h1>
     <p className="text-sm">ブラウザで開きます。開かないときは下のボタンを押してください。開いた先で「LINEでログイン」が出たら、もう一度ログインしてください。</p><Btn onClick={open}>ブラウザで開く</Btn></main>;
 }
-const api=async(path,body)=>{const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),...body})});if(!r.ok)throw r.status;return r.json()};
+const api=async(path,body)=>{const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,...body})});if(!r.ok)throw r.status;return r.json()};
 function Feedback(){
   const [kind,setKind]=useState('称号'),[text,setText]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
   const send=async()=>{if(!text.trim())return setNote('内容を入力してください。');setBusy(true);
@@ -863,13 +870,13 @@ function App({line}){
   useEffect(()=>{const h=()=>setS(v=>v.today.date===add(0)?v:refresh(v));document.addEventListener('visibilitychange',h);return()=>document.removeEventListener('visibilitychange',h)},[]);
   const byId=id=>s.items.find(i=>i.id===id);
   const tasks=s.today.tasks,doneN=tasks.filter(t=>t.done).length;
-  const future=simulate(s.items,s.mode,1,14,s.mode==='goal'?tasks.filter(t=>!t.done):[],s.events);
+  const future=simulate(s.items,s.mode,1,14,s.mode==='goal'?tasks.filter(t=>!t.done):[],s.events||[]);
 
   const apply=(task,log,sign)=>setS(v=>{
     let d;
     const items=v.items.map(i=>{
       if(i.id!==task.id)return i;
-      if(sign<0){d=log;return {...i,done:i.done-log.dd,x:Math.max(0,i.x-log.dx),t:Math.max(0,i.t-log.dt)}}
+      if(sign<0){const safe=log||{dd:0,dx:0,dt:0,xp:0,coin:0,bonus:0,n:0};d=safe;return {...i,done:Math.max(0,i.done-(safe.dd||0)),x:Math.max(0,i.x-(safe.dx||0)),t:Math.max(0,i.t-(safe.dt||0))}}
       let dd=0,dx=log.x,dt=log.t;
       if(task.type==='new')dd=log.n;
       else{const rx=Math.min(i.x,log.n),rt=Math.min(i.t,log.n-rx);dx-=rx;dt-=rt}
@@ -901,8 +908,23 @@ function App({line}){
     setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
-      const fresh=d.gifts.filter(g=>!(c.claimed||[]).includes(g.id));
-      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>String(g.title||'').startsWith('icon:')?((id)=>({...a,coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,chars:g.revoke?(a.chars||[]).filter(c=>c!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]}))('ev:'+g.title.slice(5)):g.revoke?{...a,got:(a.got||[]).filter(t=>t!==g.title),revoked:[...new Set([...(a.revoked||[]),g.title])],title:a.title===g.title?'':a.title,claimed:[...(a.claimed||[]),g.id]}:({...a,revoked:(a.revoked||[]).filter(t=>t!==g.title),coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
+      const applied=[];
+      setS(x=>{
+        const fresh=d.gifts.filter(g=>g&&!(x.claimed||[]).includes(g.id));
+        if(!fresh.length)return x;
+        return fresh.reduce((a,g)=>{
+          applied.push(g);
+          const title=String(g.title||'');
+          if(title.startsWith('icon:')){
+            const id='ev:'+title.slice(5);
+            return {...a,coins:(a.coins||0)+(+g.coins||0),xp:(a.xp||0)+(+g.xp||0),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
+          }
+          if(g.revoke){
+            return {...a,got:(a.got||[]).filter(t=>t!==title),revoked:[...new Set([...(a.revoked||[]),title])],title:a.title===title?'':a.title,claimed:[...(a.claimed||[]),g.id]};
+          }
+          return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:(a.xp||0)+(+g.xp||0),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
+        },x);
+      });
       if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
       await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
     }
@@ -940,7 +962,7 @@ function App({line}){
     <div hidden={tab!=='今日'} className="space-y-3"><Planner key={s.goal.text+s.goal.end} s={s} onApply={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items.filter(i=>!i.draft||i.done>0)),...items]}));setMsg('目標・予定・今日のタスクに反映しました。')}}/></div>
     {tab==='今日'&&<>
       <h2 id="tasks" className="pt-2 font-black">今日のタスク</h2>
-      {tasks.map(t=><Task key={t.id+t.type+t.done} task={t} item={byId(t.id)} onRecord={(k,l)=>apply(k,l,1)} onUndo={k=>apply(k,k.log,-1)}/>)}
+      {tasks.map(t=>{const item=byId(t.id);return item?<Task key={t.id+t.type+t.done} task={t} item={item} onRecord={(k,l)=>apply(k,l,1)} onUndo={k=>apply(k,k.log,-1)}/>:null})}
       {!tasks.length&&<Card>今日のタスクはありません。「教材」から登録できます。</Card>}
       {tasks.length>0&&doneN===tasks.length&&<Card className="text-center space-y-2"><p className="text-2xl font-black">討伐完了！</p>
         {(luck||s.luck?.date===add(0))?<p className="font-bold">{luck||s.luck.text}</p>:<Btn onClick={()=>{const text=pickOne(LUCK);setLuck(text);setS(v=>({...v,luck:{date:add(0),text}}))}}>ごほうびおみくじを引く</Btn>}</Card>}
@@ -959,7 +981,7 @@ function App({line}){
     {tab==='予定'&&future.map(d=><Card key={d.date}>
       <h2 className="font-black">{label(d.date)}</h2>
       {evOn(s.events,d.date).map((e,n)=><p key={n} className="text-sm font-bold text-[var(--main)]">予定：{e.text}</p>)}
-      {d.tasks.map(t=>{const i=byId(t.id);return <div key={t.id+t.type} className="flex justify-between gap-2 text-sm py-1"><span>{t.type==='review'?'解き直し ':''}{i.name}{diff(d.date,i.due)<=0?'(期限超過)':''}</span><b className="shrink-0">{t.amount}{i.unit}</b></div>})}
+      {d.tasks.map(t=>{const i=byId(t.id);if(!i)return null;return <div key={t.id+t.type} className="flex justify-between gap-2 text-sm py-1"><span>{t.type==='review'?'解き直し ':''}{i.name}{diff(d.date,i.due)<=0?'(期限超過)':''}</span><b className="shrink-0">{t.amount}{i.unit}</b></div>})}
       {!d.tasks.length&&<p className="text-sm text-[var(--sub)]">予定なし</p>}
     </Card>)}
 
