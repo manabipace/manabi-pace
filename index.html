@@ -184,7 +184,7 @@ function Badge({r,size=56}){
 }
 const lv=s=>rankOf(s.xp||0).n,run=s=>streak(s.days||[]),days=s=>new Set(s.days||[]).size;
 const revived=s=>{let back=false,n=0,prev=null;for(const d of [...new Set(s.days||[])].sort()){const g=prev?diff(prev,d):1;if(g>=5){back=true;n=1}else n=g===1?n+1:1;if(back&&n>=7)return true;prev=d}return false};
-const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用']];
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用'],['シーズン1 王者',()=>false,'シーズン1 グローバル1位'],['シーズン1 準王者',()=>false,'シーズン1 グローバル2位'],['シーズン1 第3位',()=>false,'シーズン1 グローバル3位']];
 const XpBar=({xp})=>{const r=rankOf(xp);return <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(r.next?(xp-r.need)/(r.next-r.need)*100:100)+'%'}}/></div>};
 function Home({s,tasks,go}){
   const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
@@ -234,6 +234,9 @@ Object.assign(PLATE,{'仏陀':['☸️','#8a5a00','#ffdf4d','GOD']});
 Object.assign(PLATE,{'人類最高到達点':['🌌','#000000','#ffcf33','GOD']});
 PLATE['管理者']=['👑','#6d00c9','#ffd700','ADMIN'];
 PLATE['人類最高到達点']=['🌌','#1b0b6b','#19d3ff','PEAK'];
+PLATE['シーズン1 王者']=['👑','#7a0026','#ffd54a','GOD'];
+PLATE['シーズン1 準王者']=['🥈','#334155','#e2e8f0','UR'];
+PLATE['シーズン1 第3位']=['🥉','#6b2e0a','#fdba74','SSR'];
 const FRAME_GLOW={
   PEAK:'0 0 12px #fff,0 0 30px #38e8ff,0 0 54px #8b5cff',
   ADMIN:'0 0 14px #fff,0 0 30px #ffd700,0 0 52px #ff2ad4,0 0 78px #22d3ee',
@@ -274,7 +277,8 @@ function Profile({s,setS,go}){
     <div className="grid grid-cols-2 gap-3">{[['📷','写真を変える',()=>document.getElementById('photo')?.scrollIntoView({behavior:'smooth'})],['🎁','ガチャ',go]].map(([i,t,f])=><button key={t} onClick={f} className="card bg-[var(--card)] p-4 text-sm font-black"><span className="block text-2xl">{i}</span>{t}</button>)}</div>
     <Card className="space-y-2"><h2 className="font-black">学習状況</h2><div className="grid grid-cols-3 gap-2 text-center text-xs">{[['累計XP',s.xp||0],['連続日数',streak(s.days||[])],['コイン',s.coins||0]].map(([k,v])=><div key={k} className="rounded-2xl bg-[var(--bg)] py-3"><b className="block text-2xl">{v}</b>{k}</div>)}</div></Card>
     <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
-      <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
+      <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'relative flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
+        {c.limited&&<span className="mb-1 rounded-full bg-amber-400/25 px-2 py-0.5 text-[9px] font-black text-amber-500">周年限定</span>}
         {has?<Chara id={c.id} size={56}/>:<span className="flex h-14 items-center text-3xl text-[var(--sub)]">？</span>}<span>{has?c.name:c.rar+'　未入手'}</span></button>})}</div>
       <div className="flex flex-wrap gap-2">{(s.chars||[]).filter(c=>c.startsWith('ev:')).map(c=><button key={c} aria-label={'限定プロフィール画像 '+evName(c.slice(3))} aria-pressed={s.avatar===c} onClick={()=>setS(v=>({...v,avatar:c}))} className={'rounded-full border-2 '+(s.avatar===c?'border-[var(--main)]':'border-transparent')}><Chara id={c} size={56}/></button>)}</div>
       <p className="text-xs">新しいキャラはガチャで手に入ります。</p>
@@ -324,7 +328,14 @@ const CHARAS=[
   {id:'fukuro',name:'スナイプ梟',rar:'R'},{id:'pen',name:'DJペンギン',rar:'R'},
   {id:'kaeru',name:'拳ガエル',rar:'SR'},{id:'kitsune',name:'雷ギツネ',rar:'SR'},
   {id:'ryu',name:'炎竜キング',rar:'SSR'},
-  {id:'niji',name:'ネオンロボ',rar:'UR'}];
+  {id:'niji',name:'ネオンロボ',rar:'UR'},
+  {id:'phantom',name:'ファントム狼',rar:'SR',limited:true,banner:'1st Anniv'},
+  {id:'valkyrie',name:'ヴァルキリー鳳',rar:'SSR',limited:true,banner:'1st Anniv'},
+  {id:'abyss',name:'アビス帝王',rar:'UR',limited:true,banner:'1st Anniv'}];
+const GACHA_BANNERS=[
+  {id:'standard',name:'恒常キャラガチャ',tag:'常設',pickup:[],rerun:false,desc:'基本キャラがラインナップ'},
+  {id:'anniv_pickup',name:'周年フェス【超限定】',tag:'LIMITED',pickup:['phantom','valkyrie','abyss'],rerun:false,desc:'周年限定キャラの排出率が大幅アップ！'},
+  {id:'rerun_fes',name:'復刻祭ガチャ',tag:'RERUN',pickup:['ryu','niji','valkyrie'],rerun:true,desc:'過去の人気＆限定キャラが復刻登場！'}];
 /* イベント限定プロフィール画像。index.html と同じ場所に画像ファイルを置く(正方形がおすすめ) */
 const EV_IMG={'🎅':['サンタ','ev-santa.png'],'🎄':['ツリー','ev-tree.png'],'🎍':['お正月','ev-newyear.png'],'🎃':['ハロウィン','ev-halloween.png'],'🐰':['うさぎ','ev-rabbit.png'],'🌸':['さくら','ev-sakura.png'],'🎆':['花火','ev-hanabi.png'],'⛄':['雪だるま','ev-snowman.png']};
 const evName=k=>EV_IMG[k]?.[0]||k;
@@ -351,7 +362,7 @@ function Chara({id,size=80}){
   if(String(id).startsWith('ev:'))return <EvImg key={id} k={String(id).slice(3)} size={size}/>;
   const key=id||'aoru',k='#12102a',o={stroke:k,strokeWidth:4,strokeLinejoin:'round',strokeLinecap:'round'};
   /* [背景1, 背景2, 顔の色] */
-  const [bg,ray,skin]={aoru:['#ff3d5a','#ff7a45','#fff'],mochi:['#5b2be0','#8b4dff','#3b3b55'],hiyo:['#ff8a00','#ffb800','#ffe23d'],fukuro:['#0f8f5f','#22c07a','#b5743f'],pen:['#0077ff','#00c2ff','#2b3570'],kaeru:['#d61f3c','#ff4d5e','#5ee04a'],kitsune:['#1b2a7a','#3550d8','#ff8a1f'],ryu:['#7a0c12','#ff5a14','#18c9a7'],niji:['#2a0a5e','#d11fd6','#c9d6ea']}[key]||['#444','#666','#fff'];
+  const [bg,ray,skin]={aoru:['#ff3d5a','#ff7a45','#fff'],mochi:['#5b2be0','#8b4dff','#3b3b55'],hiyo:['#ff8a00','#ffb800','#ffe23d'],fukuro:['#0f8f5f','#22c07a','#b5743f'],pen:['#0077ff','#00c2ff','#2b3570'],kaeru:['#d61f3c','#ff4d5e','#5ee04a'],kitsune:['#1b2a7a','#3550d8','#ff8a1f'],ryu:['#7a0c12','#ff5a14','#18c9a7'],niji:['#2a0a5e','#d11fd6','#c9d6ea'],phantom:['#0d1b2a','#38bdf8','#94a3b8'],valkyrie:['#4c0519','#fbbf24','#fff1f2'],abyss:['#090517','#a855f7','#1e1b4b']}[key]||['#444','#666','#fff'];
   const ears=<g fill={key==='aoru'?k:skin} {...o}>{key==='aoru'?<><circle cx="22" cy="34" r="13"/><circle cx="78" cy="34" r="13"/></>:['mochi','kitsune','fukuro'].includes(key)?<path d="M16 50L18 12L44 32ZM84 50L82 12L56 32Z"/>:null}</g>;
   const gear={
     aoru:<><path d="M20 40Q22 14 50 14T80 40Q50 30 20 40Z" fill="#2457ff" {...o}/><path d="M62 33L96 38Q88 47 66 43Z" fill="#2457ff" {...o}/><path d="M53 18l-10 13h8l-5 10l14-15h-8z" fill="#ffe23d"/></>,
@@ -362,7 +373,10 @@ function Chara({id,size=80}){
     kaeru:<><path d="M19 40Q50 24 81 40L79 48Q50 36 21 48Z" fill="#fff" {...o}/><circle cx="50" cy="36" r="5" fill="#e8264a"/></>,
     kitsune:<path d="M55 8L38 34h11l-7 18l24-30H54l10-14z" fill="#ffe23d" {...o}/>,
     ryu:<><path d="M28 36L12 8L44 28ZM72 36L88 8L56 28Z" fill="#ffd23d" {...o}/><path d="M42 30Q40 14 50 8Q52 18 60 18Q62 26 56 32Z" fill="#ff5a14" {...o}/></>,
-    niji:<><path d="M50 30V12" {...o}/><circle cx="50" cy="11" r="6" fill="#39ffb6" {...o}/><rect x="21" y="44" width="58" height="19" rx="8" fill={k}/><path d="M28 53h14M58 53h14" stroke="#39ffb6" strokeWidth="6" strokeLinecap="round"/></>};
+    niji:<><path d="M50 30V12" {...o}/><circle cx="50" cy="11" r="6" fill="#39ffb6" {...o}/><rect x="21" y="44" width="58" height="19" rx="8" fill={k}/><path d="M28 53h14M58 53h14" stroke="#39ffb6" strokeWidth="6" strokeLinecap="round"/></>,
+    phantom:<><path d="M22 36L12 10L42 28ZM78 36L88 10L58 28Z" fill="#38bdf8" {...o}/><path d="M24 52L76 52L70 62L50 58L30 62Z" fill="#0f172a" stroke="#38bdf8" strokeWidth="3"/></>,
+    valkyrie:<><path d="M50 8L62 28L86 22L70 40H30L14 22L38 28Z" fill="#fbbf24" {...o}/><circle cx="50" cy="18" r="5" fill="#fff"/></>,
+    abyss:<><path d="M18 32L50 8L82 32L70 40L50 26L30 40Z" fill="#c084fc" {...o}/><circle cx="35" cy="55" r="5" fill="#f43f5e"/><circle cx="65" cy="55" r="5" fill="#f43f5e"/></>};
   return <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={CHARAS.find(c=>c.id===key)?.name} className="shrink-0">
     <rect x="2" y="2" width="96" height="96" rx="20" fill={bg}/>
     <path d="M50 55L4 20V4H24ZM50 55L44 2H66ZM50 55L96 8V34ZM50 55L98 62V86ZM50 55L2 70V50Z" fill={ray}/>
@@ -412,6 +426,9 @@ function Reveal({item,onClose}){
 function Gacha({s,setS}){
   const pool=s.isAdmin?poolOf(s.rewards):DEF,coins=s.coins||0,inv=s.inv||[];
   const [show,setShow]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
+  const [bannerId,setBannerId]=useState('anniv_pickup');
+  const activeBanner=GACHA_BANNERS.find(b=>b.id===bannerId)||GACHA_BANNERS[0];
+  const adminRerun=!!s.rerunOpen;
   const ready=Object.keys(RAR).every(k=>pool[k].length);
   const save=(k,list)=>setS(v=>({...v,rewards:{...poolOf(v.rewards),[k]:list}}));
   const pull=(free,fixed)=>{
@@ -423,9 +440,19 @@ function Gacha({s,setS}){
   };
   const pullChara=()=>{
     if(coins<100||show)return;
-    const x=Math.random(),rar=x<.03?'UR':x<.12?'SSR':x<.30?'SR':x<.60?'R':'N',c=pickOne(CHARAS.filter(c=>c.rar===rar)),dup=(s.chars||[]).includes(c.id);
-    setS(v=>({...v,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
-    setShow({id:Date.now(),rar,chara:c.id,text:c.name+(dup?'（持っているので50コイン返却）':' をゲット！')});
+    const pity=(s.pity||0)+1;
+    const x=Math.random();
+    const rar=pity>=50?'UR':x<.045?'UR':x<.15?'SSR':x<.34?'SR':x<.62?'R':'N';
+    const allowLimited=activeBanner.id==='anniv_pickup'||(activeBanner.rerun&&(adminRerun||activeBanner.id==='rerun_fes'));
+    const poolCh=CHARAS.filter(c=>c.rar===rar&&(allowLimited||!c.limited));
+    const candidates=poolCh.length?poolCh:CHARAS.filter(c=>c.rar===rar);
+    const pickedIds=activeBanner.pickup||[];
+    const pickupMatch=candidates.filter(c=>pickedIds.includes(c.id));
+    const c=(pickupMatch.length&&Math.random()<.65)?pickOne(pickupMatch):pickOne(candidates);
+    const dup=(s.chars||[]).includes(c.id);
+    const tag=c.limited?'【周年限定】':activeBanner.rerun?'【復刻】':'';
+    setS(v=>({...v,pity:rar==='UR'?0:pity,pulls:(v.pulls||0)+1,coins:(v.coins||0)-100+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])]}));
+    setShow({id:Date.now(),rar,chara:c.id,text:tag+c.name+(dup?'（持っているので50コイン返却）':' をゲット！')});
   };
   const use=t=>{
     setNote('');
@@ -449,9 +476,18 @@ function Gacha({s,setS}){
       <p className="text-xs">N 40％、R 30％、SR 18％、SSR 9％、UR 3％</p>
       {!ready&&<p className="text-xs font-bold">各レア度に報酬を1つ以上入れてください。</p>}
     </Card>
-    <Card className="text-center space-y-2">
-      <h2 className="font-black">キャラガチャ</h2>
-      <div className="flex justify-center gap-1"><Chara id="mochi" size={52}/><Chara id="pen" size={52}/><Chara id="ryu" size={52}/><Chara id="niji" size={52}/></div>
+    <Card className="text-center space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-black">キャラガチャ</h2>
+        <span className="rounded-full bg-[var(--mark)] px-3 py-1 text-[11px] font-black">{activeBanner.tag}</span>
+      </div>
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {GACHA_BANNERS.map(b=><button key={b.id} type="button" onClick={()=>setBannerId(b.id)} className={'rounded-full px-3 py-1.5 text-xs font-black border '+(bannerId===b.id?'bg-[var(--main)] text-[var(--on)] border-transparent':'border-[var(--line)]')}>{b.name}</button>)}
+      </div>
+      <p className="text-xs text-[var(--sub)]">{activeBanner.desc}（天井：50連でUR確定 / 現在 {s.pity||0}連）</p>
+      <div className="flex justify-center gap-1.5">
+        {['phantom','valkyrie','abyss','niji'].map(id=><div key={id} className="relative"><Chara id={id} size={56}/><span className="absolute -bottom-1 inset-x-0 rounded-full bg-black/75 text-[9px] font-black text-amber-300">{CHARAS.find(c=>c.id===id)?.limited?'限定':'復刻'}</span></div>)}
+      </div>
       <p className="text-xs">引いたキャラは免許証の写真にできます（{(s.chars||[]).length}/{CHARAS.length-1}体）</p>
       <Btn disabled={coins<100} onClick={pullChara}>{coins<100?`あと${100-coins}コインで引ける`:'100コインで引く'}</Btn>
     </Card>
@@ -748,7 +784,7 @@ function Social({s,setS}){
     {view==='ランキング'&&<>{tabs(['ローカル','グローバル'],scope,setScope)}
       {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2"><button type="button" aria-label={p.name+'のプロフィールを見る'} className="flex w-full items-center gap-2 text-left" onClick={()=>setWho(friends.find(f=>f.id===p.id)||p)}>
-        <b className="w-8 shrink-0 text-center">{n+1}位</b>
+        <b className="w-12 shrink-0 text-center">{n===0?'🥇1位':n===1?'🥈2位':n===2?'🥉3位':(n+1)+'位'}</b>
         {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
         <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
         {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}</button>
@@ -821,7 +857,7 @@ function Admin(){
   const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
   const [tl,setTl]=useState([]),[busy,setBusy]=useState(false);
   const evT=[...new Set([...PRE.map(x=>x[1]),...(d?.camps||[]).map(x=>x.title).filter(Boolean)])];
-  const boxes=(head,list)=><div><p className="text-xs font-bold">{head}</p><div className="grid grid-cols-2 gap-1">{list.map(t=><label key={t} className="flex items-center gap-2 text-sm"><input type="checkbox" style={{width:20,height:20}} checked={tl.includes(t)} onChange={()=>setTl(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}/><span className="break-all">{t.startsWith('icon:')?evName(t.slice(5)):t}</span></label>)}</div></div>;
+  const boxes=(head,list)=><div><p className="text-xs font-bold">{head}</p><div className="grid grid-cols-2 gap-1">{list.map(t=><label key={t} className="flex items-center gap-2 text-sm"><input type="checkbox" style={{width:20,height:20}} checked={tl.includes(t)} onChange={()=>setTl(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}/><span className="break-all">{t.startsWith('icon:chara:')?(CHARAS.find(c=>c.id===t.slice(11))?.name||t.slice(11)):t.startsWith('icon:')?evName(t.slice(5)):t}</span></label>)}</div></div>;
   const many=async(action,done)=>{setBusy(true);try{
     const list=action==='revoke'?tl.filter(t=>t!=='蒼き新星'):tl;
     if(action==='give'&&(+f.coins||+f.xp))await api('/admin',{action,uids:sel,coins:f.coins,xp:f.xp});
@@ -846,8 +882,24 @@ function Admin(){
     <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
       {boxes('称号（複数選べます）',TITLE_LIST.map(t=>t[0]).filter(t=>t!=='管理者'))}
       {boxes('イベント限定称号',evT)}
-      {boxes('イベント限定プロフィール画像',['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i))}
+      {boxes('配布プロフィール画像（キャラ＋限定）',[...CHARAS.filter(c=>c.id!=='aoru').map(c=>'icon:chara:'+c.id),...['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i)])}
       <Btn onClick={need(()=>busy?null:tl.length||+f.coins||+f.xp?many('give',sel.length+'人に配布しました。'):setNote('配るものを選んでください。'))}>{busy?'処理中…':'選んだ人に配布'}</Btn> <Btn ghost onClick={need(()=>busy?null:tl.some(t=>t!=='蒼き新星')?many('revoke','剥奪しました。'):setNote('剥奪するものを選んでください（蒼き新星は不可）。'))}>選んだ称号・画像を剥奪</Btn></Card>
+    <Card className="space-y-2"><h2 className="font-black">シーズン1 グローバル上位3名 称号配布</h2>
+      <p className="text-xs text-[var(--sub)]">ユーザー一覧から1位〜3位を1人ずつ選んで配布できます（AI不使用）。</p>
+      {[['1位：シーズン1 王者','シーズン1 王者',300,500],['2位：シーズン1 準王者','シーズン1 準王者',200,300],['3位：シーズン1 第3位','シーズン1 第3位',100,150]].map(([labelText,titleName,bonusCoins,bonusXp])=>
+        <div key={titleName} className="flex items-center justify-between gap-2 text-sm">
+          <span className="font-bold">{labelText}</span>
+          <Btn ghost onClick={async()=>{
+            if(sel.length!==1)return setNote('対象ユーザーを1人だけ選択してください。');
+            setBusy(true);
+            try{
+              await api('/admin',{action:'give',uids:sel,title:titleName,coins:bonusCoins,xp:bonusXp});
+              await call({action:'list'},labelText+' を配布しました。');
+            }catch(e){setNote('配布に失敗しました（'+e+'）。')}
+            setBusy(false);
+          }}>配布（+{bonusCoins}コイン）</Btn>
+        </div>
+      )}</Card>
     <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
       <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
       {ci('name','イベント名')}{ci('title','報酬の称号')}
@@ -857,6 +909,7 @@ function Admin(){
       {(d.camps||[]).map(x=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{x.name}（{x.start}〜{x.stop}）</span><button className="shrink-0 underline" onClick={()=>call({action:'campdel',id:x.id},'削除しました。')}>削除</button></div>)}</Card>
     <Card className="space-y-2"><h2 className="font-black">XPイベント</h2><p className="text-sm">{d.mult>1?'開催中：XP'+d.mult+'倍（'+new Date(d.until).toLocaleString('ja-JP')+'まで）':'開催していません'}</p>
       {inp('mult','倍率')}{inp('hours','時間')}
+      <div className="flex flex-wrap gap-2">{[2,3,5].map(m=><Btn key={m} ghost onClick={()=>call({action:'event',mult:m,hours:24},m+'倍イベントを開始しました。')}>{m}倍24h</Btn>)}</div>
       <Btn onClick={()=>call({action:'event',mult:f.mult,hours:f.hours},'イベントを開始しました。')}>開始</Btn> <Btn ghost onClick={()=>call({action:'event',mult:1,hours:0},'イベントを終了しました。')}>終了</Btn></Card>
     <Card className="space-y-2"><h2 className="font-black">BAN</h2>
       <Btn onClick={need(()=>call({action:'ban',uids:sel,banned:true},'BANしました。'))}>BANする</Btn> <Btn ghost onClick={need(()=>call({action:'ban',uids:sel,banned:false},'BANを解除しました。'))}>解除</Btn></Card>
@@ -916,7 +969,8 @@ function App({line}){
           applied.push(g);
           const title=String(g.title||'');
           if(title.startsWith('icon:')){
-            const id='ev:'+title.slice(5);
+            const raw=title.slice(5);
+            const id=raw.startsWith('chara:')?raw.slice(6):'ev:'+raw;
             return {...a,coins:(a.coins||0)+(+g.coins||0),xp:(a.xp||0)+(+g.xp||0),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
           }
           if(g.revoke){
@@ -950,8 +1004,9 @@ function App({line}){
       <h1 className="text-2xl font-black">{label(add(0))}</h1>
       <span className="font-bold"><mark className="bg-[var(--mark)] text-[var(--ink)] px-1">{doneN}/{tasks.length} 完了</mark></span>
     </header>}
+    {tab==='今日'&&<Monster s={s} done={doneN} all={tasks.length}/>}
     {tab==='今日'&&<Home s={s} tasks={tasks} go={t=>{setTab(t);window.scrollTo(0,0)}}/>}
-    {(tab==='今日'||tab==='予定')&&<Monster s={s} done={doneN} all={tasks.length}/>}
+    {tab==='予定'&&<Monster s={s} done={doneN} all={tasks.length}/>}
     {tab!=='今日'&&!title&&<div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>}
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
     {s.mult>1&&<p className="rounded-xl bg-[var(--mark)] p-3 text-sm font-black">🎉 XP{s.mult}倍イベント開催中！</p>}
