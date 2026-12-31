@@ -61,6 +61,17 @@ body[data-tab="プロフ"][data-lux="1"] .card{border:2px solid #ffd54a;box-shad
 body[data-tab="プロフ"][data-lux="1"] .hero{color:#3a2600;background:linear-gradient(135deg,#a87400,#ffe77a 30%,#fffbe0 48%,#f4bd20 70%,#9a6800);border:3px double #fff6c0;box-shadow:0 0 40px #ffc400}
 body[data-tab="プロフ"][data-lux="1"] .hero .bg-white\/20{background:#3a260055}
 @media(prefers-reduced-motion:reduce){.god-plate{animation:none}}
+.admin-plate{transform:scale(1.12);margin:6px 0;animation:ownerGlow 3s linear infinite}
+@keyframes ownerGlow{0%,100%{filter:drop-shadow(0 0 8px #ffd700)}33%{filter:drop-shadow(0 0 16px #ff2ad4) brightness(1.3)}66%{filter:drop-shadow(0 0 16px #22d3ee) brightness(1.3)}}
+body[data-tab="プロフ"][data-owner="1"] .hero{background:linear-gradient(120deg,#ffe77a,#ff9be8,#9bf0ff,#fffbe0,#ffc933,#ffe77a);background-size:300% 100%;animation:ownerFlow 6s linear infinite}
+@keyframes ownerFlow{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.admin-plate,body[data-owner="1"] .hero{animation:none!important}}
+.peak-plate{animation:peakGlow 1.6s ease-in-out infinite}
+@keyframes peakGlow{50%{filter:brightness(1.35) drop-shadow(0 0 12px #38e8ff)}}
+body[data-tab="プロフ"][data-lux="1"][data-peak="1"]{--bg:#060a2a;--card:#101850;--ink:#eefcff;--sub:#a9d8ff;--line:#6ee7ff;--main:#7df3ff;--on:#060a2a;--mark:#3b2a8f;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#8ff3ff,transparent),radial-gradient(circle at 50% 0,#bff8ff,#5b3fe0 25%,#060a2a 65%) fixed;background-size:130px 150px,170px 190px,auto}
+body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .card{border-color:#6ee7ff;box-shadow:0 0 20px #38e8ff77,inset 0 0 18px #8b5cff55}
+body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .hero{color:#0b1145;background:linear-gradient(135deg,#7c5cff,#8ff3ff 30%,#fff 48%,#b9a4ff 70%,#3fc8f4);border-color:#fff;box-shadow:0 0 44px #38e8ff}
+@media(prefers-reduced-motion:reduce){.peak-plate{animation:none}}
 </style></head><body><div id="root"></div>
 <script type="text/babel">
 const {useState,useEffect}=React;
@@ -170,7 +181,7 @@ function Badge({r,size=56}){
 }
 const lv=s=>rankOf(s.xp||0).n,run=s=>streak(s.days||[]),days=s=>new Set(s.days||[]).size;
 const revived=s=>{let back=false,n=0,prev=null;for(const d of [...new Set(s.days||[])].sort()){const g=prev?diff(prev,d):1;if(g>=5){back=true;n=1}else n=g===1?n+1:1;if(back&&n>=7)return true;prev=d}return false};
-const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達']];
+const TITLE_LIST=[['蒼き新星',()=>true,'最初から'],['不屈の連撃者',s=>streak(s.days||[])>=3,'3日連続'],['修羅の討伐王',s=>(s.xp||0)>=1000,'累計1000XP'],['刻を統べる者',s=>rankOf(s.xp||0).n>=6,'ゴールド到達'],['天運の覇者',s=>(s.inv||[]).some(t=>t.rar==='SSR')||s.gotSSR,'SSRを当てる'],['絶対王者',s=>percent(s.items)>=100,'目標100％'],['poop man',s=>(s.miss||0)>=30,'まちがい累計30'],['遊びは終わりだ',s=>run(s)>=7,'7日連続'],['ドパガ鬼',s=>(s.pulls||0)>=50,'ガチャ50回'],['神童',s=>lv(s)>=9,'ダイヤモンド到達'],['朱雀',s=>days(s)>=30,'学習30日'],['白虎',s=>run(s)>=14,'14日連続'],['玄武',s=>days(s)>=60,'学習60日'],['青龍',s=>lv(s)>=12,'プラチナ到達'],['不死鳥',s=>revived(s),'4日以上あけた後に7日連続'],['戦神',s=>lv(s)>=15,'エリート到達'],['阿修羅',s=>run(s)>=30,'30日連続'],['唯我独尊',s=>lv(s)>=18,'レジェンド到達'],['不動明王',s=>run(s)>=60,'60日連続'],['極楽浄土',s=>days(s)>=200,'学習200日'],['仏陀',s=>run(s)>=100,'100日連続'],['人類最高到達点',s=>lv(s)>=22,'GODランク到達'],['管理者',s=>!!s.isAdmin,'運営専用']];
 const XpBar=({xp})=>{const r=rankOf(xp);return <div className="h-3 overflow-hidden rounded-full bg-white/20"><div className="h-3 rounded-full bg-[#7fe0c4]" style={{width:(r.next?(xp-r.need)/(r.next-r.need)*100:100)+'%'}}/></div>};
 function Home({s,tasks,go}){
   const days=s.days||[],xp=s.xp||0,r=rankOf(xp),left=tasks.filter(t=>!t.done).length;
@@ -218,7 +229,11 @@ Object.assign(PLATE,{'不動明王':['🗡️','#14104a','#ff5a00','GOD']});
 Object.assign(PLATE,{'極楽浄土':['🪷','#b8649a','#ffd86b','GOD']});
 Object.assign(PLATE,{'仏陀':['☸️','#8a5a00','#ffdf4d','GOD']});
 Object.assign(PLATE,{'人類最高到達点':['🌌','#000000','#ffcf33','GOD']});
+PLATE['管理者']=['👑','#6d00c9','#ffd700','ADMIN'];
+PLATE['人類最高到達点']=['🌌','#1b0b6b','#19d3ff','PEAK'];
 const FRAME_GLOW={
+  PEAK:'0 0 12px #fff,0 0 30px #38e8ff,0 0 54px #8b5cff',
+  ADMIN:'0 0 14px #fff,0 0 30px #ffd700,0 0 52px #ff2ad4,0 0 78px #22d3ee',
   GOD:'0 0 12px #fff7b0,0 0 30px #ffc400,0 0 54px #ff9d00',
   N:'none',
   R:'0 0 10px rgba(94,231,255,.25)',
@@ -227,13 +242,13 @@ const FRAME_GLOW={
   UR:'0 0 22px rgba(255,120,220,.7)'
 };
 function TitlePlate({name,locked}){
-  const [icon,a,b,rar]=PLATE[name]||PLATE['蒼き新星'];
+  const [icon,a,b,rar]=PLATE[name]||['🎉','#b3123a','#2fbf71','SSR'];
   const poly='polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)';
   const shine=!locked&&rar!=='R';
-  return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':'')}>
-    {!locked&&(rar==='SSR'||rar==='UR'||rar==='GOD')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+  return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':!locked&&rar==='ADMIN'?'admin-plate':!locked&&rar==='PEAK'?'peak-plate':'')}>
+    {!locked&&(rar==='SSR'||rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <path d="M10 22 L2 12 L16 16 Z M230 22 L238 12 L224 16 Z" fill={b} opacity=".9"/>
-      {(rar==='UR'||rar==='GOD')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
+      {(rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
     </svg>}
     <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${a},${b},#fff,${b},${a})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
       <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,#140c2e 0%,${a} 48%,${b} 100%)`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
@@ -242,7 +257,7 @@ function TitlePlate({name,locked}){
 }
 function Profile({s,setS,go}){
   const [sure,setSure]=useState(false);
-  const r=rankOf(s.xp||0),open=TITLE_LIST.filter(t=>(s.got||[]).includes(t[0])||t[1](s)).map(t=>t[0]),title=open.includes(s.title)?s.title:open[0];
+  const r=rankOf(s.xp||0),open=[...TITLE_LIST.filter(t=>t[0]==='管理者'?s.isAdmin:!(s.revoked||[]).includes(t[0])&&((s.got||[]).includes(t[0])||t[1](s))).map(t=>t[0]),...(s.got||[]).filter(n=>!TITLE_LIST.some(t=>t[0]===n))],title=open.includes(s.title)?s.title:open[0];
   return <>
     <section className="hero space-y-3 p-6 text-center">
       <div className="mx-auto w-fit rounded-full border-4 p-1" style={{borderColor:r.c1}}><div className="overflow-hidden rounded-full"><Chara id={s.avatar} size={112}/></div></div>
@@ -258,15 +273,16 @@ function Profile({s,setS,go}){
     <div id="photo"/><Card className="space-y-2"><h2 className="font-black">証明写真を選ぶ</h2>
       <div className="grid grid-cols-3 gap-2">{CHARAS.map(c=>{const has=!c.rar||(s.chars||[]).includes(c.id),on=(s.avatar||'aoru')===c.id;return <button key={c.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'flex flex-col items-center rounded-2xl border-2 p-2 text-[10px] font-bold '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
         {has?<Chara id={c.id} size={56}/>:<span className="flex h-14 items-center text-3xl text-[var(--sub)]">？</span>}<span>{has?c.name:c.rar+'　未入手'}</span></button>})}</div>
+      <div className="flex flex-wrap gap-2">{(s.chars||[]).filter(c=>c.startsWith('ev:')).map(c=><button key={c} aria-label={'限定アイコン'+c.slice(3)} aria-pressed={s.avatar===c} onClick={()=>setS(v=>({...v,avatar:c}))} className={'rounded-full border-2 '+(s.avatar===c?'border-[var(--main)]':'border-transparent')}><Chara id={c} size={56}/></button>)}</div>
       <p className="text-xs">新しいキャラはガチャで手に入ります。</p>
     </Card>
     <Card className="space-y-2">
       <label className="block text-xs font-bold">ユーザー名<input maxLength="16" value={s.name||''} onChange={e=>setS(v=>({...v,name:e.target.value}))}/></label>
       <IdRow id={s.pid}/>
-      {LIFF_ID&&<><p className="text-xs break-all">LINEユーザーID：<span className="select-all">{s.lineId}</span></p><Btn ghost onClick={()=>{liff.logout();location.reload()}}>ログアウト</Btn></>}
+      {LIFF_ID&&<><p className="text-xs break-all">運営はLINEの名前と利用状況（XP、学習日数など）を確認できます。<br/>LINEユーザーID：<span className="select-all">{s.lineId}</span></p><Btn ghost onClick={()=>{liff.logout();location.reload()}}>ログアウト</Btn></>}
       <label className="block text-xs font-bold">自己紹介<textarea rows="3" maxLength="200" value={s.bio||''} onChange={e=>setS(v=>({...v,bio:e.target.value}))}/></label>
       <label className="block text-xs font-bold">お気に入りの称号<select value={title} onChange={e=>setS(v=>({...v,title:e.target.value}))}>{open.map(t=><option key={t}>{t}</option>)}</select></label>
-      <div className="space-y-2">{TITLE_LIST.map(t=>{const has=open.includes(t[0]);return <div key={t[0]} className="flex items-center justify-between gap-2"><TitlePlate name={t[0]} locked={!has}/><span className="text-[10px] text-[var(--sub)]">{has?'獲得済み':t[2]}</span></div>})}</div>
+      <div className="space-y-2">{TITLE_LIST.filter(t=>t[0]!=='管理者'||s.isAdmin).map(t=>{const has=open.includes(t[0]);return <div key={t[0]} className="flex items-center justify-between gap-2"><TitlePlate name={t[0]} locked={!has}/><span className="text-[10px] text-[var(--sub)]">{has?'獲得済み':t[2]}</span></div>})}</div>
     </Card>
     <Card className="space-y-2"><h2 className="font-black">目標を最初からやり直す</h2>
       <p className="text-xs">目標・教材・予定・今日のタスクを消します。XP、コイン、フレンドは残ります。</p>
@@ -306,6 +322,7 @@ const CHARAS=[
   {id:'ryu',name:'炎竜キング',rar:'SSR'},
   {id:'niji',name:'ネオンロボ',rar:'UR'}];
 function Chara({id,size=80}){
+  if(String(id).startsWith('ev:'))return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--mark)]" style={{width:size,height:size,fontSize:size*.62}}>{String(id).slice(3)}</span>;
   const key=id||'aoru',k='#12102a',o={stroke:k,strokeWidth:4,strokeLinejoin:'round',strokeLinecap:'round'};
   /* [背景1, 背景2, 顔の色] */
   const [bg,ray,skin]={aoru:['#ff3d5a','#ff7a45','#fff'],mochi:['#5b2be0','#8b4dff','#3b3b55'],hiyo:['#ff8a00','#ffb800','#ffe23d'],fukuro:['#0f8f5f','#22c07a','#b5743f'],pen:['#0077ff','#00c2ff','#2b3570'],kaeru:['#d61f3c','#ff4d5e','#5ee04a'],kitsune:['#1b2a7a','#3550d8','#ff8a1f'],ryu:['#7a0c12','#ff5a14','#18c9a7'],niji:['#2a0a5e','#d11fd6','#c9d6ea']}[key]||['#444','#666','#fff'];
@@ -623,7 +640,7 @@ function readFriend(v){
   v=v.trim();
   if(/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(v))return {id:v.toUpperCase(),name:v.toUpperCase()};
   try{const c=JSON.parse(decodeURIComponent(escape(atob(v.replace(/^MPC:/,'')))));if(!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c.id))return null;
-    const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title'),avatar:t('avatar'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
+    const t=k=>String(c[k]||'').slice(0,200);return {id:c.id,name:t('name'),title:t('title')==='管理者'?'':t('title'),avatar:t('avatar'),goal:t('goal'),bio:t('bio'),xp:Math.max(0,+c.xp||0),streak:Math.max(0,+c.streak||0)}}catch(e){return null}
 }
 function Social({s,setS}){
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null),[join,setJoin]=useState(''),[chat,setChat]=useState('');
@@ -660,8 +677,8 @@ function Social({s,setS}){
       {scope==='グローバル'&&<p className="text-xs">{world===null?'読み込み中…':world===false?'取得できませんでした（エラー：'+why+'）':'上位50人。ユーザー名とXPが全員に公開されます。'}</p>}
       {rank.map((p,n)=><Card key={p.id} className="flex items-center gap-2">
         <b className="w-8 shrink-0 text-center">{n+1}位</b>
-        {CHARAS.some(c=>c.id===p.avatar)?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
-        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{PLATE[p.title]&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
+        {(CHARAS.some(c=>c.id===p.avatar)||String(p.avatar).startsWith('ev:'))?<Chara id={p.avatar} size={48}/>:<span className="w-12 shrink-0 text-center text-2xl">👤</span>}
+        <div className="min-w-0 flex-1"><p className="break-all font-black">{p.name}{p.id===s.pid?'（自分）':''}</p>{p.title&&<div className="origin-left scale-90"><TitlePlate name={p.title}/></div>}<p className="text-xs">レート {p.xp===undefined?'未取得':rateOf(p.xp)}</p></div>
         {p.xp!==undefined&&<div className="shrink-0 text-center text-[10px] font-bold"><Badge r={rankOf(p.xp)} size={48}/><br/>{rankOf(p.xp).name}</div>}
       </Card>)}
     </>}
@@ -715,18 +732,29 @@ function Admin(){
   const [d,setD]=useState(null),[sel,setSel]=useState([]),[f,setF]=useState({coins:'',xp:'',title:'',mult:2,hours:24}),[note,setNote]=useState('');
   const call=async(body,done)=>{try{setD(await api('/admin',body));setNote(done||'')}catch(e){setNote('失敗しました（'+e+'）。一度ログアウトして入り直してください。')}};
   useEffect(()=>{call({action:'list'})},[]);
+  const [c,setC]=useState({name:'',title:'',icon:'',coins:0,xp:0,goal:0,start:add(0),stop:add(7)});
+  const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
+  const ci=(k,l,type='text')=><label className="block text-xs font-bold">{l}<input type={type} value={c[k]} onChange={e=>setC({...c,[k]:e.target.value})}/></label>;
   const inp=(k,l)=><label className="block text-xs font-bold">{l}<input type="number" min="0" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>;
   const need=fn=>()=>sel.length?fn():setNote('先にユーザーを選んでください。');
   if(!d)return <Card>{note||'読み込み中…'}</Card>;
   return <>
     {note&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{note}</p>}
+    <Card className="text-sm font-bold">{[['登録',()=>true],['24時間以内',u=>Date.now()-new Date((u.seen||'').replace(' ','T')+'Z')<864e5],['7日以内',u=>Date.now()-new Date((u.seen||'').replace(' ','T')+'Z')<6048e5],['BAN中',u=>u.banned]].map(([k,fn])=>k+' '+d.users.filter(fn).length+'人').join('　')}</Card>
     <Card className="space-y-2"><h2 className="font-black">ユーザー（{sel.length}人選択中）</h2>
       <button className="text-sm underline" onClick={()=>setSel(sel.length===d.users.length?[]:d.users.map(u=>u.uid))}>全員を選択／解除</button>
-      {d.users.map(u=><label key={u.uid} className="flex items-center gap-3 text-sm"><input type="checkbox" style={{width:22,height:22}} checked={sel.includes(u.uid)} onChange={()=>setSel(sel.includes(u.uid)?sel.filter(i=>i!==u.uid):[...sel,u.uid])}/><span className="break-all">{u.banned?'⛔ ':''}{u.name||'名無し'}　{u.xp}XP　🪙{u.coins}</span></label>)}
+      {d.users.map(u=><label key={u.uid} className="flex items-center gap-3 text-sm"><input type="checkbox" style={{width:22,height:22}} checked={sel.includes(u.uid)} onChange={()=>setSel(sel.includes(u.uid)?sel.filter(i=>i!==u.uid):[...sel,u.uid])}/><span className="break-all">{u.banned?'⛔ ':''}<b>{u.name||'名無し'}</b>（LINE：{u.line_name||'未取得'}）<br/>{u.xp}XP　🪙{u.coins}　学習{u.days??'-'}日　連続{u.streak??'-'}日　教材{u.items??'-'}　達成{u.pct??'-'}%<br/>最終利用 {u.seen?new Date(u.seen.replace(' ','T')+'Z').toLocaleString('ja-JP'):'未取得'}</span></label>)}
     </Card>
     <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
-      <label className="block text-xs font-bold">称号<select value={f.title} onChange={e=>setF({...f,title:e.target.value})}><option value="">なし</option>{TITLE_LIST.map(t=><option key={t[0]}>{t[0]}</option>)}</select></label>
-      <Btn onClick={need(()=>call({action:'give',uids:sel,coins:f.coins,xp:f.xp,title:f.title},sel.length+'人に配布しました。'))}>選んだ人に配布</Btn></Card>
+      <label className="block text-xs font-bold">称号<select value={f.title} onChange={e=>setF({...f,title:e.target.value})}><option value="">なし</option>{[...new Set([...TITLE_LIST.map(t=>t[0]),...(d.camps||[]).map(x=>x.title).filter(Boolean)])].filter(t=>t!=='管理者').map(t=><option key={t}>{t}</option>)}</select></label>
+      <Btn onClick={need(()=>call({action:'give',uids:sel,coins:f.coins,xp:f.xp,title:f.title},sel.length+'人に配布しました。'))}>選んだ人に配布</Btn> <Btn ghost onClick={need(()=>f.title&&f.title!=='蒼き新星'?call({action:'revoke',uids:sel,title:f.title},'剥奪しました。'):setNote('剥奪する称号を選んでください（蒼き新星は不可）。'))}>選んだ称号を剥奪</Btn></Card>
+    <Card className="space-y-2"><h2 className="font-black">季節イベント・クエスト</h2>
+      <div className="flex flex-wrap gap-2">{PRE.map(x=><Btn key={x[0]} ghost onClick={()=>setC({...c,name:x[0],title:x[1],icon:x[2]})}>{x[0]}</Btn>)}</div>
+      {ci('name','イベント名')}{ci('title','報酬の称号')}
+      <label className="block text-xs font-bold">報酬アイコン<select value={c.icon} onChange={e=>setC({...c,icon:e.target.value})}>{['','🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=><option key={i} value={i}>{i||'なし'}</option>)}</select></label>
+      {ci('coins','コイン','number')}{ci('xp','XP','number')}{ci('goal','クエスト：完了するタスク数（0なら全員に配布）','number')}{ci('start','開始日','date')}{ci('stop','終了日','date')}
+      <Btn onClick={()=>c.name?call({action:'camp',...c},'登録しました。'):setNote('イベント名を入れてください。')}>イベントを登録</Btn>
+      {(d.camps||[]).map(x=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{x.name}（{x.start}〜{x.stop}）</span><button className="shrink-0 underline" onClick={()=>call({action:'campdel',id:x.id},'削除しました。')}>削除</button></div>)}</Card>
     <Card className="space-y-2"><h2 className="font-black">XPイベント</h2><p className="text-sm">{d.mult>1?'開催中：XP'+d.mult+'倍（'+new Date(d.until).toLocaleString('ja-JP')+'まで）':'開催していません'}</p>
       {inp('mult','倍率')}{inp('hours','時間')}
       <Btn onClick={()=>call({action:'event',mult:f.mult,hours:f.hours},'イベントを開始しました。')}>開始</Btn> <Btn ghost onClick={()=>call({action:'event',mult:1,hours:0},'イベントを終了しました。')}>終了</Btn></Card>
@@ -776,19 +804,25 @@ function App({line}){
   useEffect(()=>{const h=()=>!LIFF_ID&&location.hash==='#owner-7k3m9q'&&setS(v=>({...v,isAdmin:true}));window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   const sref=React.useRef(s);sref.current=s;
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
-    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0},d=await api('/sync',body);
-    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin}));
+    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[])},d=await api('/sync',body);
+    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
       const fresh=d.gifts.filter(g=>!(c.claimed||[]).includes(g.id));
-      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>({...a,coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
-      if(fresh.length)setMsg('運営からプレゼントが届きました！ '+fresh.map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&'称号「'+g.title+'」'].filter(Boolean).join('、')).join('／'));
+      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>g.revoke?{...a,got:(a.got||[]).filter(t=>t!==g.title),revoked:[...new Set([...(a.revoked||[]),g.title])],title:a.title===g.title?'':a.title,claimed:[...(a.claimed||[]),g.id]}:({...a,revoked:(a.revoked||[]).filter(t=>t!==g.title),coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
+      if(fresh.length)if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&'称号「'+g.title+'」'].filter(Boolean).join('、')).join('／'));
       await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
     }
   }catch(e){}finally{busy=false}};sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
+  useEffect(()=>{if(s.sample||!s.goal||!s.camps?.length)return;const now=add(0);
+    for(const c of s.camps){if(now<c.start||now>c.stop||(s.campDone||[]).includes(c.id))continue;
+      const old=s.qlog?.[c.id]||[],mine=(s.today?.tasks||[]).map(t=>s.today.date+t.id+t.type),done=(s.today?.tasks||[]).filter(t=>t.done&&s.today.date===now).map(t=>now+t.id+t.type),next=[...old.filter(k=>!mine.includes(k)),...done];
+      if(next.length>=c.goal){setS(v=>(v.campDone||[]).includes(c.id)?v:{...v,campDone:[...(v.campDone||[]),c.id],coins:(v.coins||0)+c.coins,xp:(v.xp||0)+c.xp,got:c.title?[...new Set([...(v.got||[]),c.title])]:v.got,revoked:(v.revoked||[]).filter(t=>t!==c.title),chars:c.icon?[...new Set([...(v.chars||[]),'ev:'+c.icon])]:v.chars});setMsg('🎉 '+c.name+'の報酬を受け取りました！');return}
+      if(next.slice().sort().join()!==old.slice().sort().join()){setS(v=>({...v,qlog:{...v.qlog,[c.id]:next}}));return}
+    }},[s]);
   useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
-  useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';document.body.dataset.lux=PLATE[s.title]?.[3]==='GOD'?'1':''},[tab,s.goal,s.title]);
-  useEffect(()=>{if(s.sample)return;const n=TITLE_LIST.filter(t=>!(s.got||[]).includes(t[0])&&t[1](s)).map(t=>t[0]);if(n.length)setS(v=>({...v,got:[...(v.got||[]),...n]}))},[s]);
+  useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';const rar=s.title==='管理者'&&!s.isAdmin?'':PLATE[s.title]?.[3];document.body.dataset.lux=rar==='GOD'||rar==='ADMIN'||rar==='PEAK'?'1':'';document.body.dataset.peak=rar==='PEAK'?'1':'';document.body.dataset.owner=rar==='ADMIN'?'1':''},[tab,s.goal,s.title,s.isAdmin]);
+  useEffect(()=>{if(s.sample)return;const n=TITLE_LIST.filter(t=>t[0]!=='管理者'&&!(s.got||[]).includes(t[0])&&t[1](s)).map(t=>t[0]);if(n.length)setS(v=>({...v,got:[...(v.got||[]),...n]}))},[s]);
   const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール'],管理:['ADMIN','管理者パネル']},title=TITLES[tab];
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
   if(s.banned)return <main className="p-8 text-center"><h1 className="text-2xl font-black">このアカウントは利用停止中です</h1></main>;
@@ -806,6 +840,7 @@ function App({line}){
     {tab!=='今日'&&!title&&<div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>}
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
     {s.mult>1&&<p className="rounded-xl bg-[var(--mark)] p-3 text-sm font-black">🎉 XP{s.mult}倍イベント開催中！</p>}
+    {tab==='今日'&&(s.camps||[]).filter(c=>add(0)>=c.start&&add(0)<=c.stop).map(c=><Card key={c.id} className="text-sm"><b>🎊 {c.name}（{c.stop}まで）</b><p>{(s.campDone||[]).includes(c.id)?'報酬は受け取り済みです。':'クエスト：タスクを'+c.goal+'個完了（'+Math.min(c.goal,(s.qlog?.[c.id]||[]).length)+'/'+c.goal+'）'}</p><p>報酬：{[c.title&&'称号「'+c.title+'」',c.icon&&'アイコン'+c.icon,c.coins&&c.coins+'コイン',c.xp&&c.xp+'XP'].filter(Boolean).join('、')}</p></Card>)}
     {s.sample&&<Card className="text-sm">今はサンプルの教材が入っています。<button className="underline font-bold" onClick={()=>replan({items:[],sample:false,today:null,xp:0,days:[]},'サンプルを消しました。')}>消して自分の教材を登録</button></Card>}
     {msg&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{msg}</p>}
 
