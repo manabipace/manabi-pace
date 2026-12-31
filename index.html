@@ -192,7 +192,7 @@ function Home({s,tasks,go}){
       <button key={t} onClick={()=>go(t)} className="rounded-3xl p-4 text-left text-white shadow-lg" style={{background:`linear-gradient(135deg,${c})`}}><b className="block">{a}</b><span className="text-[10px]">{b}</span></button>)}</div>
   </>;
 }
-const ICONS={今日:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',予定:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',教材:'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11',ガチャ:'M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C8 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S16 7 12 7',交流:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 000-6M19 14c2 1 3 4 3 7',プロフ:'M12 12a5 5 0 100-10 5 5 0 000 10zM3 22c0-5 4-8 9-8s9 3 9 8'};
+const ICONS={管理:'M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z',今日:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',予定:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',教材:'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11',ガチャ:'M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C8 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S16 7 12 7',交流:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 000-6M19 14c2 1 3 4 3 7',プロフ:'M12 12a5 5 0 100-10 5 5 0 000 10zM3 22c0-5 4-8 9-8s9 3 9 8'};
 /* [記号, 色1, 色2, レア度] */
 const PLATE={
   '蒼き新星':['✦','#1e6bff','#5ee7ff','R'],
@@ -644,7 +644,7 @@ function Social({s,setS}){
   const copyCard=async()=>{try{await navigator.clipboard.writeText(toCard(s));setNote('プロフカードをコピーしました。')}catch(e){setInput(toCard(s));setNote('入力欄の文字を長押しでコピーしてください。')}};
   const setRoom=fn=>setS(v=>({...v,room:fn(v.room)}));
   const open=c=>{setS(v=>({...v,room:{code:c,members:[{id:v.pid,pt:0}],invites:[],chat:[]}}));setNote('')};
-  const point=()=>setS(v=>({...v,xp:(v.xp||0)+10,coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
+  const point=()=>setS(v=>({...v,xp:(v.xp||0)+Math.round(10*(v.mult||1)),coins:(v.coins||0)+5,room:{...v.room,members:v.room.members.map(m=>m.id===v.pid?{...m,pt:m.pt+10}:m)}}));
   const nameOf=id=>id===s.pid?me.name:friends.find(f=>f.id===id)?.name||id;
   const rank=(scope==='ローカル'?[me,...friends]:world?world.map((p,i)=>p.me?me:{id:'g'+i,name:p.name,xp:p.xp,title:p.title,avatar:p.avatar}):[]).slice().sort((a,b)=>(b.xp??-1)-(a.xp??-1));
   return <>
@@ -710,6 +710,30 @@ function ToBrowser(){
   return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">LINE連携OK！</h1>
     <p className="text-sm">ブラウザで開きます。開かないときは下のボタンを押してください。開いた先で「LINEでログイン」が出たら、もう一度ログインしてください。</p><Btn onClick={open}>ブラウザで開く</Btn></main>;
 }
+const api=async(path,body)=>{const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:liff.getIDToken(),...body})});if(!r.ok)throw r.status;return r.json()};
+function Admin(){
+  const [d,setD]=useState(null),[sel,setSel]=useState([]),[f,setF]=useState({coins:'',xp:'',title:'',mult:2,hours:24}),[note,setNote]=useState('');
+  const call=async(body,done)=>{try{setD(await api('/admin',body));setNote(done||'')}catch(e){setNote('失敗しました（'+e+'）。一度ログアウトして入り直してください。')}};
+  useEffect(()=>{call({action:'list'})},[]);
+  const inp=(k,l)=><label className="block text-xs font-bold">{l}<input type="number" min="0" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>;
+  const need=fn=>()=>sel.length?fn():setNote('先にユーザーを選んでください。');
+  if(!d)return <Card>{note||'読み込み中…'}</Card>;
+  return <>
+    {note&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{note}</p>}
+    <Card className="space-y-2"><h2 className="font-black">ユーザー（{sel.length}人選択中）</h2>
+      <button className="text-sm underline" onClick={()=>setSel(sel.length===d.users.length?[]:d.users.map(u=>u.uid))}>全員を選択／解除</button>
+      {d.users.map(u=><label key={u.uid} className="flex items-center gap-3 text-sm"><input type="checkbox" style={{width:22,height:22}} checked={sel.includes(u.uid)} onChange={()=>setSel(sel.includes(u.uid)?sel.filter(i=>i!==u.uid):[...sel,u.uid])}/><span className="break-all">{u.banned?'⛔ ':''}{u.name||'名無し'}　{u.xp}XP　🪙{u.coins}</span></label>)}
+    </Card>
+    <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
+      <label className="block text-xs font-bold">称号<select value={f.title} onChange={e=>setF({...f,title:e.target.value})}><option value="">なし</option>{TITLE_LIST.map(t=><option key={t[0]}>{t[0]}</option>)}</select></label>
+      <Btn onClick={need(()=>call({action:'give',uids:sel,coins:f.coins,xp:f.xp,title:f.title},sel.length+'人に配布しました。'))}>選んだ人に配布</Btn></Card>
+    <Card className="space-y-2"><h2 className="font-black">XPイベント</h2><p className="text-sm">{d.mult>1?'開催中：XP'+d.mult+'倍（'+new Date(d.until).toLocaleString('ja-JP')+'まで）':'開催していません'}</p>
+      {inp('mult','倍率')}{inp('hours','時間')}
+      <Btn onClick={()=>call({action:'event',mult:f.mult,hours:f.hours},'イベントを開始しました。')}>開始</Btn> <Btn ghost onClick={()=>call({action:'event',mult:1,hours:0},'イベントを終了しました。')}>終了</Btn></Card>
+    <Card className="space-y-2"><h2 className="font-black">BAN</h2>
+      <Btn onClick={need(()=>call({action:'ban',uids:sel,banned:true},'BANしました。'))}>BANする</Btn> <Btn ghost onClick={need(()=>call({action:'ban',uids:sel,banned:false},'BANを解除しました。'))}>解除</Btn></Card>
+  </>;
+}
 function App({line}){
   const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false);
   const blank={name:'',unit:'問',total:50,due:add(14),pri:2,daily:5};
@@ -734,8 +758,8 @@ function App({line}){
     if(sign>0){const ratio=Math.min(1,log.n/Math.max(1,task.amount));/* 1日の予定を全部終えると合計100XP */
       const others=v.today.tasks.filter(k=>k.done),used=others.reduce((a,k)=>a+(k.log.xp||0),0),len=v.today.tasks.length;
       const full=ratio===1&&others.length===len-1&&others.every(k=>k.log.n>=k.amount);
-      d.xp=Math.max(0,full?100-used:Math.min(100-used,Math.floor(100*ratio/len)));d.coin=Math.round(50*ratio)}
-    const xp=Math.max(0,(v.xp||0)+sign*(d.xp??d.n*10+(d.x+d.t)*5));
+      d.xp=Math.max(0,full?100-used:Math.min(100-used,Math.floor(100*ratio/len)));d.coin=Math.round(50*ratio);d.bonus=Math.round(d.xp*((v.mult||1)-1))}
+    const xp=Math.max(0,(v.xp||0)+sign*((d.xp??d.n*10+(d.x+d.t)*5)+(d.bonus||0)));
     const coins=(v.coins||0)+sign*(d.coin||0),miss=Math.max(0,(v.miss||0)+sign*(d.x+d.t));
     let days=(v.days||[]).filter(x=>x!==add(0));
     if(sign>0||v.today.tasks.filter(k=>k.done).length>1)days=[...days,add(0)];
@@ -750,11 +774,24 @@ function App({line}){
   };
 
   useEffect(()=>{const h=()=>!LIFF_ID&&location.hash==='#owner-7k3m9q'&&setS(v=>({...v,isAdmin:true}));window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
+  const sref=React.useRef(s);sref.current=s;
+  useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
+    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0},d=await api('/sync',body);
+    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin}));
+    const c=sref.current;
+    if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
+      const fresh=d.gifts.filter(g=>!(c.claimed||[]).includes(g.id));
+      setS(x=>fresh.filter(g=>!(x.claimed||[]).includes(g.id)).reduce((a,g)=>({...a,coins:(a.coins||0)+g.coins,xp:(a.xp||0)+g.xp,got:g.title?[...new Set([...(a.got||[]),g.title])]:a.got,claimed:[...(a.claimed||[]),g.id]}),x));
+      if(fresh.length)setMsg('運営からプレゼントが届きました！ '+fresh.map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&'称号「'+g.title+'」'].filter(Boolean).join('、')).join('／'));
+      await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
+    }
+  }catch(e){}finally{busy=false}};sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
   useEffect(()=>{if(line)setS(v=>({...v,line:true,lineId:line.userId,name:v.name||line.displayName.slice(0,16),isAdmin:ADMIN_IDS.includes(line.userId)}))},[line]);
   useEffect(()=>{document.body.dataset.tab=s.goal?tab:'';document.body.dataset.lux=PLATE[s.title]?.[3]==='GOD'?'1':''},[tab,s.goal,s.title]);
   useEffect(()=>{if(s.sample)return;const n=TITLE_LIST.filter(t=>!(s.got||[]).includes(t[0])&&t[1](s)).map(t=>t[0]);if(n.length)setS(v=>({...v,got:[...(v.got||[]),...n]}))},[s]);
-  const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール']},title=TITLES[tab];
+  const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール'],管理:['ADMIN','管理者パネル']},title=TITLES[tab];
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
+  if(s.banned)return <main className="p-8 text-center"><h1 className="text-2xl font-black">このアカウントは利用停止中です</h1></main>;
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
     {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
@@ -768,6 +805,7 @@ function App({line}){
     {(tab==='今日'||tab==='予定')&&<Monster s={s} done={doneN} all={tasks.length}/>}
     {tab!=='今日'&&!title&&<div className="h-3 rounded-full border border-[var(--line)] bg-[var(--card)]"><div className="h-3 rounded-full bg-[var(--main)] transition-all" style={{width:(tasks.length?doneN/tasks.length*100:0)+'%'}}/></div>}
     {saveErr&&<p className="text-sm">この端末では保存できません。閉じると記録が消えます。</p>}
+    {s.mult>1&&<p className="rounded-xl bg-[var(--mark)] p-3 text-sm font-black">🎉 XP{s.mult}倍イベント開催中！</p>}
     {s.sample&&<Card className="text-sm">今はサンプルの教材が入っています。<button className="underline font-bold" onClick={()=>replan({items:[],sample:false,today:null,xp:0,days:[]},'サンプルを消しました。')}>消して自分の教材を登録</button></Card>}
     {msg&&<p role="status" className="rounded-xl bg-[var(--mark)] p-3 text-sm font-bold">{msg}</p>}
 
@@ -821,11 +859,12 @@ function App({line}){
     </>}
 
     {tab==='ガチャ'&&<Gacha s={s} setS={setS}/>}
+    {tab==='管理'&&s.isAdmin&&<Admin/>}
     {tab==='交流'&&<Social s={s} setS={setS}/>}
     {tab==='プロフ'&&<Profile s={s} setS={setS} go={()=>{setTab('ガチャ');window.scrollTo(0,0)}}/>}
 
     <nav className="fixed inset-x-3 z-10" style={{bottom:'calc(8px + env(safe-area-inset-bottom,0px))'}}>
-      <div className="mx-auto grid max-w-md grid-cols-6 gap-1 rounded-full bg-[var(--card)] p-1" style={{boxShadow:'0 10px 30px #1f165033'}}>{['今日','予定','教材','ガチャ','交流','プロフ'].map(n=><button key={n} aria-current={tab===n?'page':undefined} onClick={()=>{setTab(n);setMsg('');window.scrollTo(0,0)}} className={'flex flex-col items-center py-2 text-[10px] font-black '+(n==='教材'?'-mt-3 mb-1 rounded-3xl bg-[var(--main)] text-[var(--on)] shadow-xl':'rounded-full '+(tab===n?'bg-[var(--card)] text-[var(--main)] shadow-md':'text-[var(--sub)]'))}>
+      <div className={(s.isAdmin?'grid-cols-7':'grid-cols-6')+' mx-auto grid max-w-md gap-1 rounded-full bg-[var(--card)] p-1'} style={{boxShadow:'0 10px 30px #1f165033'}}>{['今日','予定','教材','ガチャ','交流','プロフ',...(s.isAdmin?['管理']:[])].map(n=><button key={n} aria-current={tab===n?'page':undefined} onClick={()=>{setTab(n);setMsg('');window.scrollTo(0,0)}} className={'flex flex-col items-center py-2 text-[10px] font-black '+(n==='教材'?'-mt-3 mb-1 rounded-3xl bg-[var(--main)] text-[var(--on)] shadow-xl':'rounded-full '+(tab===n?'bg-[var(--card)] text-[var(--main)] shadow-md':'text-[var(--sub)]'))}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n]}/></svg>{n==='今日'?'ホーム':n}</button>)}</div>
     </nav>
   </main>;
