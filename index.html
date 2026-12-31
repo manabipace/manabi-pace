@@ -320,7 +320,7 @@ function Profile({s,setS,go}){
       <div className="space-y-2">{TITLE_LIST.filter(t=>t[0]!=='管理者'||s.isAdmin).map(t=>{const has=open.includes(t[0]);return <div key={t[0]} className="flex items-center justify-between gap-2"><TitlePlate name={t[0]} locked={!has}/><span className="text-[10px] text-[var(--sub)]">{has?'獲得済み':t[2]}</span></div>})}</div>
     </Card>
     {LIFF_ID&&<Feedback/>}
-    <Btn ghost onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>使い方をもう一度見る</Btn>
+    {(!TUTORIAL_ADMIN_ONLY||s.isAdmin)&&<Btn ghost onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>使い方をもう一度見る</Btn>}
     <Card className="space-y-2"><h2 className="font-black">目標を最初からやり直す</h2>
       <p className="text-xs">目標・教材・予定・今日のタスクを消します。XP、コイン、フレンドは残ります。</p>
       <Btn ghost onClick={()=>{if(!sure)return setSure(true);setS(v=>refresh({...v,goal:null,items:[],events:[],today:null,mode:'goal',sample:false}));window.scrollTo(0,0)}}>{sure?'もう一度押すとリセット':'目標をリセット'}</Btn>
@@ -1010,6 +1010,8 @@ const TUTORIAL=[
   ['cry','目標をリセット','「教材」の一番上の「目標と予定を設定し直す」で作り直し。全部消したいなら「プロフ」の下の「目標をリセット」。XPとコインは残ります。'],
   ['panic','クレーム・リクエスト','「プロフ」の下の「運営へのリクエスト・クレーム」から送れます。ボクへの悪口も届きますからね？'],
   ['end','以上！','この説明は「プロフ」の「使い方をもう一度見る」でまた見られます。…べ、別に寂しくないですけど。さっさと始めてください。']];
+/* お試し中は true（管理者だけに表示）。全員に出すときは false にする */
+const TUTORIAL_ADMIN_ONLY=true;
 function Tutorial({onDone}){
   const [n,setN]=useState(0),[mood,title,text]=TUTORIAL[n],last=n===TUTORIAL.length-1;
   return <main className="mx-auto max-w-md px-4 py-8 space-y-4">
@@ -1105,7 +1107,7 @@ function App({line}){
   const TITLES={ガチャ:['REWARD GACHA','ごほうびガチャ'],交流:['FRIENDS','みんなと交流'],プロフ:['MY PAGE','プロフィール'],管理:['ADMIN','管理者パネル']},title=TITLES[tab];
   if(!line&&!s.line)return <Gate onDone={()=>setS(v=>({...v,line:true}))}/>;
   if(s.banned)return <main className="p-8 text-center"><h1 className="text-2xl font-black">このアカウントは利用停止中です</h1></main>;
-  if(!s.tut)return <Tutorial onDone={()=>{setS(v=>({...v,tut:true}));window.scrollTo(0,0)}}/>;
+  if(!s.tut&&(!TUTORIAL_ADMIN_ONLY||s.isAdmin))return <Tutorial onDone={()=>{setS(v=>({...v,tut:true}));window.scrollTo(0,0)}}/>;
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
     {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
