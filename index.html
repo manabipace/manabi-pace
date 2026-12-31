@@ -1007,10 +1007,45 @@ function Feedback(){
     <textarea aria-label="内容" rows="4" maxLength="500" value={text} onChange={e=>setText(e.target.value)} placeholder="例：こんな称号が欲しい"/>
     <Btn onClick={()=>busy||send()}>{busy?'送信中…':'送る'}</Btn>{note&&<p role="status" className="text-sm font-bold">{note}</p>}</Card>;
 }
+/* 運営からの配布物。applyGiftは1件分を反映する */
+const applyGift=(a,g)=>{
+  const title=String(g.title||'');
+  if(title.startsWith('icon:')){
+    const raw=title.slice(5);
+    const id=raw.startsWith('chara:')?raw.slice(6):'ev:'+raw;
+    return {...a,coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
+  }
+  if(g.revoke){
+    return {...a,got:(a.got||[]).filter(t=>t!==title),revoked:[...new Set([...(a.revoked||[]),title])],title:a.title===title?'':a.title,claimed:[...(a.claimed||[]),g.id]};
+  }
+  return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
+};
+/* はく奪やXPの調整はすぐ反映。プレゼントはお知らせで受け取る */
+const isAuto=g=>!!(g.auto||g.revoke||g.xp<0);
+const giftText=g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+(g.title.startsWith('icon:chara:')?CHARAS.find(c=>c.id===g.title.slice(11))?.name||g.title.slice(11):evName(g.title.slice(5)))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、');
+const mailGifts=s=>(s.mail||[]).filter(g=>!(s.claimed||[]).includes(g.id));
+const unread=s=>mailGifts(s).length+(s.news||[]).filter(n=>n.id>(s.readNews||0)).length;
+function Mailbox({s,setS,onClose,onClaim}){
+  const [seen]=useState(s.readNews||0),gifts=mailGifts(s),news=s.news||[];
+  useEffect(()=>{const top=Math.max(0,...news.map(n=>n.id));if(top>(s.readNews||0))setS(v=>({...v,readNews:top}))},[news.length]);
+  const claim=list=>{setS(v=>list.filter(g=>!(v.claimed||[]).includes(g.id)).reduce(applyGift,v));onClaim()};
+  return <div role="dialog" aria-label="お知らせ" className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4"><Card className="w-full max-w-sm max-h-full overflow-auto space-y-3 text-sm">
+    <div className="flex items-center justify-between"><h2 className="text-lg font-black">📬 お知らせ</h2><button className="underline font-bold" onClick={onClose}>閉じる</button></div>
+    <h3 className="font-black">プレゼント（{gifts.length}件）</h3>
+    {s.sample&&gifts.length>0&&<p className="text-xs">サンプルを消すと受け取れます。</p>}
+    {gifts.map(g=><div key={g.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--mark)] p-3"><span className="break-all font-bold">🎁 {giftText(g)}</span><Btn onClick={()=>{if(!s.sample)claim([g])}}><span className="whitespace-nowrap">受け取る</span></Btn></div>)}
+    {gifts.length>1&&!s.sample&&<Btn ghost onClick={()=>claim(gifts)}>すべて受け取る</Btn>}
+    {!gifts.length&&<p>受け取れるプレゼントはありません。</p>}
+    <h3 className="pt-2 font-black">運営からの告知</h3>
+    {news.map(n=><div key={n.id} className="border-t border-[var(--line)] pt-2"><p className="break-all font-black">{n.id>seen&&<span className="mr-1 rounded-full bg-[#e11d48] px-2 text-[10px] text-white">NEW</span>}{n.title}</p><p className="text-xs text-[var(--sub)]">{new Date(n.at).toLocaleDateString('ja-JP')}</p><p className="whitespace-pre-wrap break-all">{n.body}</p></div>)}
+    {!news.length&&<p>告知はまだありません。</p>}
+  </Card></div>;
+}
 function Admin(){
   const [d,setD]=useState(null),[sel,setSel]=useState([]),[f,setF]=useState({coins:'',xp:'',title:'',mult:2,hours:24}),[note,setNote]=useState('');
   const call=async(body,done)=>{try{setD(await api('/admin',body));setNote(done||'')}catch(e){setNote('失敗しました（'+e+'）。一度ログアウトして入り直してください。')}};
   useEffect(()=>{call({action:'list'})},[]);
+  const [nw,setNw]=useState({title:'',body:''});
   const [c,setC]=useState({name:'',title:'',icon:'',coins:0,xp:0,goal:0,start:add(0),stop:add(7)});
   const ci=(k,l,type='text')=><label className="block text-xs font-bold">{l}<input type={type} value={c[k]} onChange={e=>setC({...c,[k]:e.target.value})}/></label>;
   const PRE=[['クリスマス','メリークリスマス！','🎅'],['お正月','あけましておめでとう！','🎍'],['ハロウィン','トリックオアトリート！','🎃']];
@@ -1031,7 +1066,7 @@ function Admin(){
     if(!confirm(who.map(u=>(u.name||'名無し')+'：Lv.'+levelOf(u.xp)+' → Lv.'+levelOf(target)+'（'+rankOf(target).name+'）').join('\n')))return;
     setBusy(true);let n=0;
     try{
-      for(const u of who){const gap=target-(+u.xp||0);if(!gap)continue;await api('/admin',{action:'give',uids:[u.uid],coins:0,xp:gap});n++}
+      for(const u of who){const gap=target-(+u.xp||0);if(!gap)continue;await api('/admin',{action:'give',uids:[u.uid],coins:0,xp:gap,auto:true});n++}
       setGoal({lv:'',rank:''});await call({action:'list'},n+'人に変更を送りました。相手がアプリを開くと反映されます。');
     }catch(e){setNote('失敗しました（'+e+'）。'+n+'人分は送信済みです。')}
     setBusy(false);
@@ -1056,7 +1091,12 @@ function Admin(){
       <label className="block text-xs font-bold">レベル<input type="number" min="1" value={goal.lv} onChange={e=>setGoal({lv:e.target.value,rank:''})}/></label>
       <label className="block text-xs font-bold">または ランク<select value={goal.rank} onChange={e=>setGoal({lv:'',rank:e.target.value})}><option value="">選ばない</option>{RANKS.map(k=><option key={k.n} value={k.n}>{k.name}（Lv.{levelOf(k.need)}）</option>)}</select></label>
       <Btn onClick={need(()=>busy?null:setLevel())}>{busy?'処理中…':'選んだ人に適用'}</Btn></Card>
-    <Card className="space-y-2"><h2 className="font-black">配布</h2>{inp('coins','コイン')}{inp('xp','XP')}
+    <Card className="space-y-2"><h2 className="font-black">告知を送る（全員）</h2>
+      <label className="block text-xs font-bold">タイトル<input maxLength="40" value={nw.title} onChange={e=>setNw({...nw,title:e.target.value})}/></label>
+      <label className="block text-xs font-bold">本文<textarea rows="4" maxLength="1000" value={nw.body} onChange={e=>setNw({...nw,body:e.target.value})}/></label>
+      <Btn onClick={async()=>{if(!nw.title.trim())return setNote('タイトルを入れてください。');await call({action:'news',...nw},'告知を送りました。');setNw({title:'',body:''})}}>告知を送る</Btn>
+      {(d.news||[]).map(n=><div key={n.id} className="flex justify-between gap-2 text-sm"><span className="break-all">{n.title}</span><button className="shrink-0 underline" onClick={()=>call({action:'newsdel',id:n.id},'削除しました。')}>削除</button></div>)}</Card>
+    <Card className="space-y-2"><h2 className="font-black">配布</h2><p className="text-xs">相手は「お知らせ」から受け取ります。</p>{inp('coins','コイン')}{inp('xp','XP')}
       {boxes('称号（複数選べます）',TITLE_LIST.map(t=>t[0]).filter(t=>t!=='管理者'))}
       {boxes('イベント限定称号',evT)}
       {boxes('配布プロフィール画像（キャラ＋限定）',[...CHARAS.filter(c=>c.id!=='aoru').map(c=>'icon:chara:'+c.id),...['🎅','🎄','🎍','🎃','🐰','🌸','🎆','⛄'].map(i=>'icon:'+i)])}
@@ -1104,7 +1144,7 @@ function Tutorial({onDone}){
   </main>;
 }
 function App({line}){
-  const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false);
+  const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false),[mailOpen,setMailOpen]=useState(false);
   const blank={name:'',unit:'問',total:50,due:add(14),pri:2,daily:5,diff:2};
   const [f,setF]=useState(blank);
   useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){setErr(true)}},[s]);
@@ -1152,30 +1192,14 @@ function App({line}){
   useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
     const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'},d=await api('/sync',body);
-    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[]}));
+    setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[],news:d.news||[],mail:d.gifts.filter(g=>!isAuto(g))}));
     const c=sref.current;
-    if(!d.banned&&!c.sample&&c.goal&&d.gifts.length){
-      const applied=[];
-      setS(x=>{
-        const fresh=d.gifts.filter(g=>g&&!(x.claimed||[]).includes(g.id));
-        if(!fresh.length)return x;
-        return fresh.reduce((a,g)=>{
-          applied.push(g);
-          const title=String(g.title||'');
-          if(title.startsWith('icon:')){
-            const raw=title.slice(5);
-            const id=raw.startsWith('chara:')?raw.slice(6):'ev:'+raw;
-            return {...a,coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),chars:g.revoke?(a.chars||[]).filter(ch=>ch!==id):[...new Set([...(a.chars||[]),id])],avatar:g.revoke&&a.avatar===id?'aoru':a.avatar,claimed:[...(a.claimed||[]),g.id]};
-          }
-          if(g.revoke){
-            return {...a,got:(a.got||[]).filter(t=>t!==title),revoked:[...new Set([...(a.revoked||[]),title])],title:a.title===title?'':a.title,claimed:[...(a.claimed||[]),g.id]};
-          }
-          return {...a,revoked:(a.revoked||[]).filter(t=>t!==title),coins:(a.coins||0)+(+g.coins||0),xp:Math.max(0,(a.xp||0)+(+g.xp||0)),got:title?[...new Set([...(a.got||[]),title])]:a.got,claimed:[...(a.claimed||[]),g.id]};
-        },x);
-      });
-      const fresh=d.gifts.filter(g=>g&&!(c.claimed||[]).includes(g.id));
-      if(fresh.some(g=>!g.revoke))setMsg('運営からプレゼントが届きました！ '+fresh.filter(g=>!g.revoke).map(g=>[g.coins&&g.coins+'コイン',g.xp&&g.xp+'XP',g.title&&(g.title.startsWith('icon:')?'プロフィール画像「'+evName(g.title.slice(5))+'」':'称号「'+g.title+'」')].filter(Boolean).join('、')).join('／'));
-      await api('/sync',{...body,ack:d.gifts.map(g=>g.id)});
+    if(!d.banned&&!c.sample&&c.goal){
+      const auto=d.gifts.filter(isAuto);
+      if(auto.length)setS(x=>auto.filter(g=>!(x.claimed||[]).includes(g.id)).reduce(applyGift,x));
+      // 反映した分と、お知らせで受け取った分を受取済みにする
+      const ack=d.gifts.filter(g=>isAuto(g)||(c.claimed||[]).includes(g.id)).map(g=>g.id);
+      if(ack.length)await api('/sync',{...body,ack});
     }
   }catch(e){}finally{busy=false}};syncRef.current=sync;sync();const t=setInterval(sync,60000);return()=>clearInterval(t)},[line]);
   useEffect(()=>{if(s.sample||!s.goal||!s.camps?.length)return;const now=add(0);
@@ -1194,7 +1218,7 @@ function App({line}){
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
     {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
-      {(!TUTORIAL_ADMIN_ONLY||s.isAdmin)&&<button className="shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs font-black" onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>？使い方</button>}<span className="shrink-0 rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-3 py-2 font-black">🪙 {s.coins||0}</span></header>
+      <button aria-label={'お知らせ'+(unread(s)?'（未読'+unread(s)+'件）':'')} className="relative shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2" onClick={()=>setMailOpen(true)}>✉️{unread(s)>0&&<span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-[#e11d48] px-1 text-[10px] font-black leading-[18px] text-white">{unread(s)}</span>}</button>{(!TUTORIAL_ADMIN_ONLY||s.isAdmin)&&<button className="shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs font-black" onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>？使い方</button>}<span className="shrink-0 rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-3 py-2 font-black">🪙 {s.coins||0}</span></header>
     :title?<header className="py-2 text-center"><p className="text-xs font-bold tracking-[.35em] text-[var(--sub)]">{title[0]}</p><h1 className="text-2xl font-black">{title[1]}</h1></header>
     :<header className="flex items-end justify-between">
       <h1 className="text-2xl font-black">{label(add(0))}</h1>
@@ -1263,6 +1287,7 @@ function App({line}){
 
     {tab==='ガチャ'&&<Gacha s={s} setS={setS}/>}
     {tab==='管理'&&s.isAdmin&&<Admin/>}
+    {mailOpen&&<Mailbox s={s} setS={setS} onClose={()=>setMailOpen(false)} onClaim={()=>setTimeout(()=>syncRef.current?.(),500)}/>}
     {tab==='交流'&&<Social s={s} setS={setS}/>}
     {tab==='プロフ'&&<Profile s={s} setS={setS} go={()=>{setTab('ガチャ');window.scrollTo(0,0)}}/>}
 
