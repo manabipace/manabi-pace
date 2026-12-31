@@ -62,9 +62,12 @@ body[data-tab="プロフ"][data-lux="1"] .hero{color:#3a2600;background:linear-g
 body[data-tab="プロフ"][data-lux="1"] .hero .bg-white\/20{background:#3a260055}
 @media(prefers-reduced-motion:reduce){.god-plate{animation:none}}
 .admin-plate{transform:scale(1.12);margin:6px 0;animation:ownerGlow 3s linear infinite}
-@keyframes ownerGlow{0%,100%{filter:drop-shadow(0 0 8px #ffd700)}33%{filter:drop-shadow(0 0 16px #ff2ad4) brightness(1.3)}66%{filter:drop-shadow(0 0 16px #22d3ee) brightness(1.3)}}
-body[data-tab="プロフ"][data-owner="1"] .hero{background:linear-gradient(120deg,#ffe77a,#ff9be8,#9bf0ff,#fffbe0,#ffc933,#ffe77a);background-size:300% 100%;animation:ownerFlow 6s linear infinite}
+@keyframes ownerGlow{0%,100%{filter:drop-shadow(0 0 8px #ff1744)}50%{filter:drop-shadow(0 0 18px #8b2cff) brightness(1.35)}}
+body[data-tab="プロフ"][data-owner="1"] .hero{background:linear-gradient(120deg,#0a0006,#6e0019,#ff1744,#2a0050,#6e0019,#0a0006);background-size:300% 100%;animation:ownerFlow 6s linear infinite}
 @keyframes ownerFlow{to{background-position:300% 0}}
+body[data-tab="プロフ"][data-lux="1"][data-owner="1"]{--bg:#0a0006;--card:#1c0612;--ink:#fff0f3;--sub:#e8a3b2;--line:#ff1744;--main:#ff3b5f;--on:#14000a;--mark:#6e0019;background:radial-gradient(2px 2px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 100px 120px,#ff5c7a,transparent),radial-gradient(circle at 50% 0,#ff1744,#4a0014 28%,#0a0006 65%) fixed;background-size:130px 150px,170px 190px,auto}
+body[data-tab="プロフ"][data-lux="1"][data-owner="1"] .card{border-color:#ff1744;box-shadow:0 0 20px #ff174477,inset 0 0 18px #8b2cff44}
+body[data-tab="プロフ"][data-lux="1"][data-owner="1"] .hero{color:#fff;border-color:#ff8fa3;box-shadow:0 0 44px #ff1744}
 @media(prefers-reduced-motion:reduce){.admin-plate,body[data-owner="1"] .hero{animation:none!important}}
 .peak-plate{animation:peakGlow 1.6s ease-in-out infinite}
 @keyframes peakGlow{50%{filter:brightness(1.35) drop-shadow(0 0 12px #38e8ff)}}
@@ -259,7 +262,7 @@ Object.assign(PLATE,{'不動明王':['🗡️','#14104a','#ff5a00','GOD']});
 Object.assign(PLATE,{'極楽浄土':['🪷','#b8649a','#ffd86b','GOD']});
 Object.assign(PLATE,{'仏陀':['☸️','#8a5a00','#ffdf4d','GOD']});
 Object.assign(PLATE,{'人類最高到達点':['🌌','#000000','#ffcf33','GOD']});
-PLATE['管理者']=['👑','#6d00c9','#ffd700','ADMIN'];
+PLATE['管理者']=['👑','#4a0014','#ff1744','ADMIN']; // 漆黒×深紅（仏陀の金色と区別）
 PLATE['人類最高到達点']=['🌌','#1b0b6b','#19d3ff','PEAK'];
 PLATE['シーズン1 王者']=['👑','#7a0026','#ffd54a','GOD'];
 PLATE['シーズン1 準王者']=['🥈','#334155','#e2e8f0','UR'];
@@ -267,7 +270,7 @@ PLATE['シーズン1 第3位']=['🥉','#6b2e0a','#fdba74','SSR'];
 for(let n=2;n<=120;n++)for(const k of ['王者','準王者','第3位'])PLATE['シーズン'+n+' '+k]=PLATE['シーズン1 '+k];
 const FRAME_GLOW={
   PEAK:'0 0 12px #fff,0 0 30px #38e8ff,0 0 54px #8b5cff',
-  ADMIN:'0 0 14px #fff,0 0 30px #ffd700,0 0 52px #ff2ad4,0 0 78px #22d3ee',
+  ADMIN:'0 0 10px #fff,0 0 26px #ff1744,0 0 50px #b00028,0 0 80px #5b00ff',
   GOD:'0 0 12px #fff7b0,0 0 30px #ffc400,0 0 54px #ff9d00',
   N:'none',
   R:'0 0 10px rgba(94,231,255,.25)',
@@ -282,10 +285,11 @@ function TitlePlate({name,locked}){
   return <span className={'relative inline-flex items-center justify-center px-3 py-1 align-middle '+(!locked&&rar==='GOD'?'god-plate':!locked&&rar==='ADMIN'?'admin-plate':!locked&&rar==='PEAK'?'peak-plate':'')}>
     {!locked&&(rar==='SSR'||rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<svg viewBox="0 0 240 44" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <path d="M10 22 L2 12 L16 16 Z M230 22 L238 12 L224 16 Z" fill={b} opacity=".9"/>
-      {(rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill="#fff6a8"/>}
+      {(rar==='UR'||rar==='GOD'||rar==='ADMIN'||rar==='PEAK')&&<path d="M120 -4 L123 3 L130 6 L123 9 L120 16 L117 9 L110 6 L117 3 Z" fill={rar==='ADMIN'?'#fff':'#fff6a8'}/>}
+      {rar==='ADMIN'&&<path d="M18 8 L-8 -4 L6 14 L-12 18 L12 24 Z M222 8 L248 -4 L234 14 L252 18 L228 24 Z" fill="#ff1744" stroke="#fff" strokeWidth=".8"/>}
     </svg>}
-    <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${a},${b},#fff,${b},${a})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
-      <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,#140c2e 0%,${a} 48%,${b} 100%)`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
+    <span className="relative inline-block p-[2px]" style={{background:locked?'#8884':`linear-gradient(90deg,${rar==='ADMIN'?'#fff,#ff1744,#111,#fff,#111,#ff1744,#fff':`${a},${b},#fff,${b},${a}`})`,clipPath:poly,boxShadow:locked?'none':FRAME_GLOW[rar],filter:locked?'grayscale(1) opacity(.7)':'none'}}>
+      <span className={'relative block overflow-hidden px-5 py-1 text-sm font-black italic tracking-widest text-white '+(shine?'title-shine':'')} style={{background:locked?'#5558':`linear-gradient(135deg,${rar==='ADMIN'?`#000 0%,#000 30%,${a} 62%,${b} 100%`:`#140c2e 0%,${a} 48%,${b} 100%`})`,clipPath:poly,textShadow:'0 2px 4px #000c'}}>{locked?'🔒':icon} {name}</span>
     </span>
   </span>;
 }
