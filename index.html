@@ -650,9 +650,9 @@ function Monster({s,done,all}){
   const line=fx?fx[1+n%(fx.length-1)]:pool[n%pool.length].replace('{p}',p);
   return <Card className="space-y-2">
     {kind==='peek'&&<div aria-hidden="true" className="pointer-events-none fixed z-10" style={{right:-48,top:'45%',transform:'rotate(-25deg)'}}><Panda mood="start" size={96}/></div>}
-    <button className="flex w-full items-center gap-3 text-left" onClick={()=>setN(n+1)}><span className="relative flex shrink-0 items-end">{(kind==='split'?[0,1,2]:[0]).map(i=><Panda key={i} size={kind==='split'?44:72} mood={p>=100?'end':!done?'start':done>=all?'cry':done/all>=.5?'panic':'surprised'}/>)}
+    <button className="flex w-full items-center gap-3 text-left" onClick={()=>setN(n+1)}><span className="flex shrink-0 flex-col items-center"><span className="relative flex items-end">{(kind==='split'?[0,1,2]:[0]).map(i=><Panda key={i} size={kind==='split'?44:72} mood={p>=100?'end':!done?'start':done>=all?'cry':done/all>=.5?'panic':'surprised'}/>)}
       {kind==='tape'&&<span aria-label="ガムテープ" className="absolute rotate-[-8deg] rounded-sm" style={{left:16,top:52,width:40,height:14,background:'#b9a06a'}}/>}
-      {kind==='bamboo'&&<span aria-label="笹" className="absolute rotate-[30deg] rounded" style={{right:0,top:28,width:8,height:46,background:'#3f9b3f',boxShadow:'8px -6px 0 -1px #6cc24a'}}/>}</span>
+      {kind==='bamboo'&&<span aria-label="笹" className="absolute rotate-[30deg] rounded" style={{right:0,top:28,width:8,height:46,background:'#3f9b3f',boxShadow:'8px -6px 0 -1px #6cc24a'}}/>}</span><span className="text-[11px] font-black">アオルくん</span></span>
       <span className="font-bold"><span className="block text-xs text-[var(--sub)]">{s.goal?.text||'アオルくん'}</span>{!fx&&all>0&&done>=all&&p<100?'今日の分、全部やったんですか…？くやしい〜！':line}</span></button>
     <p className="text-4xl font-black">{p}<span className="text-base">％達成</span></p>
     <div className="h-4 rounded-full border-2 border-[var(--line)]"><div className="h-full rounded-full bg-[var(--main)]" style={{width:p+'%'}}/></div>
@@ -969,7 +969,7 @@ function Social({s,setS}){
   </>;
 }
 function Gate({onDone}){
-  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">まなびペース</h1>
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><div className="flex flex-col items-center"><Panda size={120} mood="start"/><p className="text-sm font-black">アオルくん</p></div></div><h1 className="text-2xl font-black">まなびペース</h1>
     <Card className="space-y-3"><p className="text-sm">登録なしで使えます。記録はこの端末に保存されます。</p><Btn onClick={onDone}>はじめる</Btn></Card></main>;
 }
 class Boundary extends React.Component{
@@ -986,14 +986,14 @@ function LineAuth(){
   /* LINEアプリ内では連携を確認したら外のブラウザへ移動する */
   if(st.me&&liff.isInClient())return <ToBrowser/>;
   if(st.me)return <App line={st.me}/>;
-  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">まなびペース</h1>
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><div className="flex flex-col items-center"><Panda size={120} mood="start"/><p className="text-sm font-black">アオルくん</p></div></div><h1 className="text-2xl font-black">まなびペース</h1>
     {st.wait?<p>確認中…</p>:<Btn onClick={()=>{try{liff.login({redirectUri:location.href})}catch(e){setErr('ログインを開始できませんでした。再読み込みしてください。')}}}>LINEでログイン</Btn>}
     {err&&<p role="alert" className="text-sm font-bold">{err}</p>}</main>;
 }
 function ToBrowser(){
   const open=()=>liff.openWindow({url:location.origin+location.pathname,external:true});
   useEffect(()=>{open()},[]);
-  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><Panda size={120} mood="start"/></div><h1 className="text-2xl font-black">LINE連携OK！</h1>
+  return <main className="mx-auto max-w-md px-4 py-10 space-y-4 text-center"><div className="flex justify-center"><div className="flex flex-col items-center"><Panda size={120} mood="start"/><p className="text-sm font-black">アオルくん</p></div></div><h1 className="text-2xl font-black">LINE連携OK！</h1>
     <p className="text-sm">ブラウザで開きます。開かないときは下のボタンを押してください。開いた先で「LINEでログイン」が出たら、もう一度ログインしてください。</p><Btn onClick={open}>ブラウザで開く</Btn></main>;
 }
 const api=async(path,body)=>{const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,...body})});if(!r.ok)throw r.status;return r.json()};
@@ -1137,7 +1137,7 @@ function Tutorial({onDone}){
   const [n,setN]=useState(0),[mood,title,text]=TUTORIAL[n],last=n===TUTORIAL.length-1;
   return <main className="mx-auto max-w-md px-4 py-8 space-y-4">
     <p className="text-center text-xs font-bold text-[var(--sub)]">使い方 {n+1} / {TUTORIAL.length}</p>
-    <div className="flex justify-center"><Panda mood={mood} size={140}/></div>
+    <div className="flex justify-center"><div className="flex flex-col items-center"><Panda mood={mood} size={140}/><p className="text-sm font-black">アオルくん</p></div></div>
     <Card className="space-y-2" ><h1 className="text-xl font-black">{title}</h1><p className="text-sm leading-relaxed" aria-live="polite">{text}</p></Card>
     <div className="flex justify-between gap-2"><Btn ghost disabled={!n} onClick={()=>setN(n-1)}>戻る</Btn><Btn onClick={()=>last?onDone():setN(n+1)}>{last?'始める':'次へ'}</Btn></div>
     {!last&&<button className="block w-full text-center text-xs underline" onClick={onDone}>スキップ</button>}
