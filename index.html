@@ -82,21 +82,15 @@ body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .card{border-color:#6ee7
 body[data-tab="プロフ"][data-lux="1"][data-peak="1"] .hero{color:#0b1145;background:linear-gradient(135deg,#7c5cff,#8ff3ff 30%,#fff 48%,#b9a4ff 70%,#3fc8f4);border-color:#fff;box-shadow:0 0 44px #38e8ff}
 @media(prefers-reduced-motion:reduce){.peak-plate{animation:none}}
 
-/* デコとガチャ画面 */
-.dc-spin,.dc-rev{transform-origin:70px 70px;animation:dcSpin 9s linear infinite}
-.dc-rev{animation-direction:reverse;animation-duration:13s}
-.dc-pulse{animation:dcPulse 1.6s ease-in-out infinite}
-.dc-hue{animation:dcHue 5s linear infinite}
+/* ガチャ画面 */
 @keyframes dcSpin{to{transform:rotate(360deg)}}
-@keyframes dcPulse{50%{opacity:.55}}
-@keyframes dcHue{to{filter:hue-rotate(360deg)}}
 .gc-banner{background:radial-gradient(circle at 50% 40%,var(--main),#14102e 85%);border:2px solid var(--line)}
 .gc-rays{position:absolute;left:50%;top:40%;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(#fff2 0 8deg,transparent 8deg 22deg);animation:dcSpin 60s linear infinite;transform-origin:50% 50%}
 .gc-ribbon{position:absolute;left:-30px;top:14px;width:120px;transform:rotate(-40deg);background:linear-gradient(#ffe98a,#ffb400);color:#3a2400;font-size:10px;font-weight:900;line-height:20px;letter-spacing:.1em}
 .gc-btn{background:var(--main);box-shadow:0 4px 0 #0003}
 .gc-float{animation:gcFloat 3s ease-in-out infinite}
 @keyframes gcFloat{50%{transform:translateY(-10px)}}
-@media(prefers-reduced-motion:reduce){.dc-spin,.dc-rev,.dc-pulse,.dc-hue,.gc-rays,.gc-float{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.gc-rays,.gc-float{animation:none!important}}
 /* LRアイコンの装飾（周年限定より控えめ） */
 .lr-wrap{position:relative;display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;border-radius:28%;padding:3px;background:linear-gradient(135deg,#fff3b0,#ffc400 30%,#e00000 55%,#ffc400 80%,#fff3b0);animation:lrGlow 2.6s ease-in-out infinite}
 .lr-wrap::after{content:"✦";position:absolute;top:-6px;right:-3px;color:#fff6a8;font-size:14px;line-height:1;text-shadow:0 0 6px #ff3b00;animation:lrTwinkle 1.8s ease-in-out infinite;pointer-events:none}
@@ -361,7 +355,7 @@ function Profile({s,setS,go}){
   return <>
     <section className="hero relative overflow-hidden p-6 text-center" style={theme?{background:theme.bg,border:'2px solid '+theme.line}:undefined}>
       {theme&&<ThemeDeco t={theme}/>}<div className="relative space-y-3">
-      <div className="mx-auto w-fit border-4 p-1" style={{borderColor:r.c1,borderRadius:CHARAS.some(c=>c.id===s.avatar&&c.rar==='LR')?'30%':'9999px'}}><div className={CHARAS.some(c=>c.id===s.avatar&&c.rar==='LR')?'':'overflow-hidden rounded-full'}><Chara id={av(s)} size={112}/></div></div>
+      <div className="mx-auto w-fit border-4 p-1" style={{borderColor:r.c1,borderRadius:CHARAS.some(c=>c.id===s.avatar&&c.rar==='LR')?'30%':'9999px'}}><div className={CHARAS.some(c=>c.id===s.avatar&&c.rar==='LR')?'':'overflow-hidden rounded-full'}><Chara id={s.avatar} size={112}/></div></div>
       <p className="text-2xl font-black break-all">{s.name||'名無しの高校生'}</p>
       <p><TitlePlate name={title}/></p>
       <div className="flex items-center justify-center gap-2"><Badge r={r} size={88}/><b className="text-xl">{r.name}</b></div>
@@ -525,62 +519,26 @@ function Face({id,size=80}){
   if(!isLim)return svg;
   return <span className="anniv-wrap" style={{width:size+8,height:size+8}}><span className="anniv-inner" style={{width:size,height:size}}>{svg}</span></span>;
 }
-/* アイコンに付けるデコレーション。[id,名前,レア度,形,色1,色2,粒の文字] */
-const DECOS=[
-  ['sasa','笹の輪','N','dots','#4caf50','#c5f08a','🎋'],['shabon','しゃぼん玉','N','dots','#7fd8ff','#ffd6f5','○'],['hoshikuzu','星くずの環','N','dots','#ffd54a','#fff3b0','✦'],['niku','肉球スタンプ','N','dots','#ff9db5','#ffe0e8','🐾'],
-  ['sakura','桜ふぶき','R','dots','#ff8fc0','#ffe0ef','🌸'],['mizu','水流の環','R','swirl','#1e9bff','#9ff0ff'],['raiko','いなずまリング','R','spark','#ffd000','#fff7a0'],
-  ['honoo','紅蓮の炎','SR','flame','#ff3d00','#ffc400'],['koori','氷華の結晶','SR','spark','#38bdf8','#e0f7ff','❄'],['mori','森の守り','SR','swirl','#139b55','#b6f36a','🍃'],
-  ['tsuki','月下の舞台','SSR','orbit','#8b7bff','#fff2a8','🌙'],['taiko','祭りの宴','SSR','orbit','#ff4d5e','#ffd54a','🏮'],['uchu','銀河の旅人','SSR','orbit','#22d3ee','#a855f7','🪐'],
-  ['niji','虹色オーロラ','UR','aurora','#ff4fd8','#38e8ff','✦'],['ryu','双龍の渦','UR','aurora','#00d68f','#ffd000','🐉'],
-  ['ouja','覇王の金冠','LR','crown','#ffc400','#e00000'],['taikyoku','太極パンダ陣','LR','yinyang','#ffffff','#12102a'],['hoo','鳳凰の翼','LR','wings','#ff5a14','#ffe14d']
-].map(([id,name,rar,type,a,b,ch])=>({id,name,rar,type,a,b,ch}));
-const DECO_RATE=[['LR',.006],['UR',.04],['SSR',.094],['SR',.18],['R',.28],['N',.4]];
-const PRICE={1:100,10:950,30:2700};
-const av=s=>(s.avatar||'aoru')+(s.deco?'~'+s.deco:'');
-function Deco({id,size}){
-  const d=DECOS.find(x=>x.id===id);if(!d)return null;
-  const {type,a,b,ch}=d;
-  const around=(n,r,f)=>[...Array(n)].map((_,i)=>{const t=i*2*Math.PI/n-Math.PI/2;return f(70+Math.cos(t)*r,70+Math.sin(t)*r,i,t*180/Math.PI)});
-  const txt=(x,y,i,fs,c=ch)=><text key={i} x={x} y={y} fontSize={fs} textAnchor="middle" dominantBaseline="central" fill={i%2?a:b} className="dc-pulse" style={{animationDelay:(i%4)*.3+'s'}}>{c}</text>;
-  const ring=(r,w,c,dash,cls)=><circle cx="70" cy="70" r={r} fill="none" stroke={c} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" className={cls}/>;
-  const art={
-    dots:<>{ring(56,2.5,a)}<g className="dc-spin">{around(8,57,(x,y,i)=>txt(x,y,i,i%2?11:16))}</g></>,
-    swirl:<>{ring(56,6,a,'70 30 40 36','dc-spin')}{ring(61,3,b,'40 55 20 70','dc-rev')}{ch&&<g className="dc-spin">{around(4,59,(x,y,i)=>txt(x,y,i,14))}</g>}</>,
-    spark:<>{ring(56,3,a)}{ring(60,3,b,'3 9 14 7','dc-rev')}<g className="dc-spin">{around(6,60,(x,y,i)=>ch?txt(x,y,i,18):<path key={i} d={`M${x-3} ${y-10}l8 7h-5l4 12l-10 -10h6z`} fill={i%2?a:b} stroke="#5a3b00" strokeWidth=".8" className="dc-pulse"/>)}</g></>,
-    flame:<>{ring(55,4,a)}<g className="dc-spin">{around(14,56,(x,y,i,deg)=><path key={i} d="M0 -7Q16 -6 15 3Q9 0 7 4Q5 9 0 7Z" fill={i%2?a:b} transform={`translate(${x} ${y}) rotate(${deg})`} className="dc-pulse" style={{animationDelay:(i%5)*.15+'s'}}/>)}</g></>,
-    orbit:<>{ring(56,3,a)}{ring(62,1.5,b,'2 6','dc-rev')}<g className="dc-spin">{around(3,59,(x,y,i)=>txt(x,y,i,21))}</g><g className="dc-rev">{around(6,64,(x,y,i)=>txt(x,y,i,9,'✦'))}</g></>,
-    aurora:<><g className="dc-hue">{ring(56,8,a,'90 25 60 25','dc-spin')}{ring(56,8,b,'30 100 50 80','dc-rev')}{ring(63,2,'#fff','4 12','dc-spin')}</g><g className="dc-spin">{around(2,59,(x,y,i)=>txt(x,y,i,23))}</g><g className="dc-rev">{around(8,66,(x,y,i)=>txt(x,y,i,9,'✦'))}</g></>,
-    crown:<><g className="dc-spin">{around(16,62,(x,y,i,deg)=><path key={i} d="M-6 -3L9 0L-6 3Z" fill={i%2?a:b} transform={`translate(${x} ${y}) rotate(${deg})`}/>)}</g>{ring(55,6,a)}{ring(55,2,'#fff6c0','14 20','dc-rev')}<path d="M46 20L42 0L57 10L70 -8L83 10L98 0L94 20Q70 11 46 20Z" fill={a} stroke="#6b0000" strokeWidth="2.5" strokeLinejoin="round"/><circle cx="70" cy="8" r="4.5" fill={b} className="dc-pulse"/></>,
-    yinyang:<><g className="dc-spin">{ring(57,9,a,'179 179')}<circle cx="70" cy="70" r="57" fill="none" stroke={b} strokeWidth="9" strokeDasharray="179 179" strokeDashoffset="179"/><circle cx="70" cy="13" r="8" fill={b} stroke={a} strokeWidth="2"/><circle cx="70" cy="127" r="8" fill={a} stroke={b} strokeWidth="2"/></g>{ring(66,2,'#ffd54a','10 8','dc-rev')}<g className="dc-rev">{around(4,66,(x,y,i)=><text key={i} x={x} y={y} fontSize="13" textAnchor="middle" dominantBaseline="central">🐼</text>)}</g></>,
-    wings:<>{[1,-1].map(k=><g key={k} transform={k<0?'translate(140 0) scale(-1 1)':undefined}><g className="dc-pulse">{[[0,b],[13,'#ff9f1c'],[26,a],[39,'#d1002f']].map(([y,c],i)=><path key={i} d={`M24 ${50+y}Q2 ${44+y} ${-12+i*4} ${18+y}Q8 ${30+y} 28 ${36+y}Z`} fill={c} stroke="#6b0000" strokeWidth="1.2"/>)}</g></g>)}{ring(55,5,a)}{ring(55,2,b,'12 14','dc-spin')}<path d="M70 -6Q84 10 70 24Q56 10 70 -6Z" fill={b} stroke={a} strokeWidth="3" className="dc-pulse"/></>
-  };
-  return <svg aria-hidden="true" viewBox="0 0 140 140" className="pointer-events-none" style={{position:'absolute',left:'50%',top:'50%',width:size*1.45,height:size*1.45,transform:'translate(-50%,-50%)',overflow:'visible',filter:`drop-shadow(0 0 ${Math.max(2,size/22)}px ${a})`}}>{art[type]}</svg>;
-}
-function Chara({id,size=80}){
-  const [base,deco]=String(id||'aoru').split('~');
-  const face=<Face id={base} size={size}/>;
-  return deco?<span className="relative inline-flex shrink-0 items-center justify-center" style={{margin:size*.1}}>{face}<Deco id={deco} size={size}/></span>:face;
-}
+const PRICE={1:100,10:1000,30:3000};
+/* 終了したデコの分はコインを返す */
+const refundDeco=v=>{if(!v.decos&&!v.deco)return v;const {decos,deco,...rest}=v;return {...rest,coins:(v.coins||0)+100*(decos||[]).length}};
+function Chara({id,size=80}){return <Face id={String(id||'aoru').split('~')[0]} size={size}/>}
 /* 1回分の抽選。新しい状態と結果を返す。sure=SR以上確定 */
-const rarRoll=(table,sure)=>{const t=sure?table.filter(([r])=>ORDER.indexOf(r)>=2):table,x=Math.random()*t.reduce((n,[,p])=>n+p,0);let n=0;return (t.find(([,p])=>x<(n+=p))||t[t.length-1])[0]};
-const rollDeco=(v,sure)=>{
-  const rar=rarRoll(DECO_RATE,sure),d=pickOne(DECOS.filter(x=>x.rar===rar)),dup=(v.decos||[]).includes(d.id);
-  return [{...v,coins:(v.coins||0)+(dup?30:0),decos:dup?v.decos:[...(v.decos||[]),d.id],gotSSR:v.gotSSR||ORDER.indexOf(rar)>=3},{rar,deco:d.id,text:d.name+(dup?'（所持済：30コイン返却）':' をゲット！')}];
-};
-const rollChara=(v,sure,pickupId)=>{
+const rarRoll=table=>{const x=Math.random();let n=0;return (table.find(([,p])=>x<(n+=p))||table[table.length-1])[0]};
+const rollChara=(v,pickupId)=>{
   const pity=(v.pity||0)+1,pu=CHARAS.find(c=>c.id===pickupId),hit=pity>=50||Math.random()<.12;
-  const rar=hit?'SSR':rarRoll([['LR',.01],['SSR',.12],['SR',.23],['R',.3],['N',.34]],sure);
+  const rar=hit?'SSR':rarRoll([['LR',.01],['SSR',.12],['SR',.23],['R',.3],['N',.34]]);
   const std=CHARAS.filter(c=>c.id!=='aoru'&&!c.limited),cand=std.filter(c=>c.rar===rar);
   const c=hit?pu:pickOne(cand.length?cand:std),dup=(v.chars||[]).includes(c.id);
   return [{...v,pity:hit?0:pity,coins:(v.coins||0)+(dup?50:0),chars:[...new Set([...(v.chars||[]),c.id])],gotSSR:v.gotSSR||rar==='SSR'||rar==='LR'},{rar,chara:c.id,text:(hit?`【シーズン${seasonInfo().num} PU】`:'')+c.name+(dup?'（所持済：50コイン返却）':' をゲット！')}];
 };
-const rollTicket=(v,sure,pool,i)=>{
-  const rar=rarRoll([['LR',.005],['UR',.03],['SSR',.09],['SR',.18],['R',.3],['N',.395]],sure),text=pickOne(pool[rar]);
+const rollTicket=(v,pool,i,fixed)=>{
+  const rar=fixed||rarRoll([['LR',.005],['UR',.03],['SSR',.09],['SR',.18],['R',.3],['N',.395]]),text=pickOne(pool[rar]);
   return [{...v,inv:[{id:Date.now()+i,rar,text},...(v.inv||[])],dex:[...new Set([...(v.dex||[]),text])],gotSSR:v.gotSSR||ORDER.indexOf(rar)>=3},{rar,text}];
 };
-/* n回引く。10回以上はSR以上が1つ確定 */
+/* n回引く(中身と確率は1回ずつと同じ) */
 const rollMany=(state,n,roll)=>{let v={...state,coins:(state.coins||0)-PRICE[n],pulls:(state.pulls||0)+n};const out=[];
-  for(let i=0;i<n;i++){const sure=n>=10&&i===n-1&&!out.some(r=>ORDER.indexOf(r.rar)>=2);let r;[v,r]=roll(v,sure,i);out.push(r)}
+  for(let i=0;i<n;i++){let r;[v,r]=roll(v,i);out.push(r)}
   return [v,out];
 };
 const RarPill=({r})=><span className="rounded-full px-2 text-[10px] font-black text-white" style={{background:RAR[r][0]}}>{r}</span>;
@@ -588,24 +546,30 @@ function Results({list,onClose}){
   return <div role="dialog" aria-label="ガチャ結果" className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4"><Card className="pop w-full max-w-sm max-h-full overflow-auto space-y-3 text-center">
     <h2 className="text-lg font-black">{list.length}回の結果</h2>
     <div className="grid grid-cols-3 gap-2">{list.map((r,i)=><div key={i} className="flex flex-col items-center gap-1 rounded-2xl p-2" style={{border:'2px solid '+RAR[r.rar][0]}}>
-      {r.deco?<Chara id={'aoru~'+r.deco} size={46}/>:r.chara?<Chara id={r.chara} size={52}/>:<span className="text-2xl">🎟️</span>}<RarPill r={r.rar}/><span className="text-[10px] leading-tight break-all">{r.text}</span></div>)}</div>
+      {r.chara?<Chara id={r.chara} size={52}/>:<span className="text-2xl">🎟️</span>}<RarPill r={r.rar}/><span className="text-[10px] leading-tight break-all">{r.text}</span></div>)}</div>
     <Btn onClick={onClose}>閉じる</Btn></Card></div>;
 }
 function Gacha({s,setS}){
   const pool=s.isAdmin?poolOf(s.rewards):DEF,coins=s.coins||0,inv=s.inv||[];
-  const [kind,setKind]=useState('deco'),[sel,setSel]=useState(0),[auto,setAuto]=useState(true),[show,setShow]=useState(null),[list,setList]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:'',LR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
+  const [kind,setKind]=useState('chara'),[sel,setSel]=useState(0),[auto,setAuto]=useState(true),[show,setShow]=useState(null),[list,setList]=useState(null),[draft,setDraft]=useState({N:'',R:'',SR:'',SSR:'',UR:'',LR:''}),[used,setUsed]=useState(null),[note,setNote]=useState('');
   const banner=GACHA_BANNERS[0],pickupId=banner.pickupId||BIRTHDAY_PICKUP_ID;
   const ready=Object.keys(RAR).every(k=>pool[k].length);
   const save=(k,l)=>setS(v=>({...v,rewards:{...poolOf(v.rewards),[k]:l}}));
-  const featured=kind==='deco'?DECOS.filter(d=>ORDER.indexOf(d.rar)>=4).reverse():kind==='chara'?[pickupId,'haou','niji','ryu'].map(id=>CHARAS.find(c=>c.id===id)):[];
+  const featured=kind==='chara'?[pickupId,'haou','niji','ryu'].map(id=>CHARAS.find(c=>c.id===id)):[];
   useEffect(()=>{if(!auto||featured.length<2)return;const t=setInterval(()=>setSel(n=>n+1),3500);return()=>clearInterval(t)},[auto,kind]);
   const item=featured.length?featured[sel%featured.length]:null;
   const pull=n=>{
     if(coins<PRICE[n]||show||list||(kind==='ticket'&&!ready))return;
-    const roll=kind==='deco'?rollDeco:kind==='chara'?(v,sure)=>rollChara(v,sure,pickupId):(v,sure,i)=>rollTicket(v,sure,pool,i);
+    const roll=kind==='chara'?v=>rollChara(v,pickupId):(v,i)=>rollTicket(v,pool,i);
     const [next,out]=rollMany(s,n,roll);
     setS(next);
     if(n===1)setShow({id:Date.now(),...out[0]});else setList(out);
+  };
+  /* 管理者の無料ガチャ。fixedでレア度を指定 */
+  const freePull=fixed=>{
+    if(!ready||show||list)return;
+    const [next,r]=rollTicket(s,pool,0,fixed);
+    setS({...next,pulls:(s.pulls||0)+1,cur:fixed?(s.cur||0)+1:s.cur});setShow({id:Date.now(),...r});
   };
   const use=t=>{
     setNote('');
@@ -622,35 +586,30 @@ function Gacha({s,setS}){
     }else if(FX[t.text])patch={fx:{date:add(0),name:t.text}};
     setS(v=>({...v,...patch,inv:v.inv.filter(i=>i.id!==t.id)}));setUsed(t);
   };
-  const tabs=[['deco','デコ','アイコンに飾りが付く'],['chara','キャラ','アイコンのキャラ'],['ticket','ごほうび券','使える券が当たる']];
-  const owned=s.decos||[],chars=s.chars||[];
+  const tabs=[['chara','キャラ','アイコンのキャラ'],['ticket','ごほうび券','使える券が当たる']];
+  const chars=s.chars||[];
   return <>
     <div className="flex justify-end"><span className="rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-3 py-1 font-black">🪙 {coins}</span></div>
     <section aria-label="ピックアップ" className="gc-banner relative overflow-hidden rounded-3xl p-4 text-center text-white">
       <div aria-hidden="true" className="gc-rays"/>
       <span className="gc-ribbon">PICK UP</span>
       <div className="relative space-y-2">
-        <p className="font-black tracking-wider">{kind==='deco'?'デコレーションガチャ':kind==='chara'?banner.name:'ごほうび券ガチャ'}</p>
+        <p className="font-black tracking-wider">{kind==='chara'?banner.name:'ごほうび券ガチャ'}</p>
         <div className="flex items-center justify-center" style={{height:190}}>
-          {kind==='ticket'?<span className="gc-float" style={{fontSize:110}}>🎟️</span>:<Chara key={item.id} id={kind==='deco'?(s.avatar||'aoru')+'~'+item.id:item.id} size={112}/>}
+          {kind==='ticket'?<span className="gc-float" style={{fontSize:110}}>🎟️</span>:<Chara key={item.id} id={item.id} size={112}/>}
         </div>
         <div><RarPill r={item?(item.id===pickupId?'SSR':item.rar):'LR'}/><p className="text-lg font-black">{item?item.name:'丸一日まるごと自由券 ほか'}</p>
-          <p className="text-[11px] opacity-90">{kind==='deco'?`排出率 ${item.rar} ${+(DECO_RATE.find(r=>r[0]===item.rar)[1]*100).toFixed(1)}%${owned.includes(item.id)?'　✓ 所持済み':''}`:kind==='chara'?`周年限定は12%・50連で確定（現在${s.pity||0}連）`:'LR 0.5%・UR 3%・SSR 9%'}</p></div>
-        {featured.length>0&&<div className="flex justify-center gap-2 pt-1">{featured.map((f,i)=><button key={f.id} aria-label={f.name} onClick={()=>{setSel(i);setAuto(false)}} className="flex h-12 w-12 items-center justify-center rounded-full" style={{background:'#0005',border:'2px solid '+(sel%featured.length===i?'#ffe14d':'transparent')}}><Chara id={kind==='deco'?'aoru~'+f.id:f.id} size={26}/></button>)}</div>}
+          <p className="text-[11px] opacity-90">{kind==='chara'?`周年限定は12%・50連で確定（現在${s.pity||0}連）`:'LR 0.5%・UR 3%・SSR 9%'}</p></div>
+        {featured.length>0&&<div className="flex justify-center gap-2 pt-1">{featured.map((f,i)=><button key={f.id} aria-label={f.name} onClick={()=>{setSel(i);setAuto(false)}} className="flex h-12 w-12 items-center justify-center rounded-full" style={{background:'#0005',border:'2px solid '+(sel%featured.length===i?'#ffe14d':'transparent')}}><Chara id={f.id} size={26}/></button>)}</div>}
       </div>
     </section>
-    <div className="grid grid-cols-3 gap-2">{tabs.map(([k,t,d])=><button key={k} aria-pressed={kind===k} onClick={()=>{setKind(k);setSel(0);setAuto(true)}} className={'rounded-2xl border-2 border-[var(--line)] px-1 py-2 '+(kind===k?'bg-[var(--main)] text-[var(--on)]':'bg-[var(--card)]')}><span className="block text-sm font-black">{t}</span><span className="block text-[9px] opacity-80">{d}</span></button>)}</div>
-    <div className="grid grid-cols-2 gap-2">{[[1,''],[10,'SR以上1つ確定・5%OFF'],[30,'まとめ引き 10%OFF']].map(([n,sub])=><button key={n} disabled={coins<PRICE[n]||(kind==='ticket'&&!ready)} onClick={()=>pull(n)} className={'gc-btn rounded-2xl py-3 font-black text-[var(--on)] disabled:opacity-40 '+(n===30?'col-span-2':'')}><span className="block">{n}回引く</span><span className="block text-xl">🪙{PRICE[n].toLocaleString()}</span>{sub&&<span className="block text-[10px]">{sub}</span>}</button>)}</div>
+    <div className="grid grid-cols-2 gap-2">{tabs.map(([k,t,d])=><button key={k} aria-pressed={kind===k} onClick={()=>{setKind(k);setSel(0);setAuto(true)}} className={'rounded-2xl border-2 border-[var(--line)] px-1 py-2 '+(kind===k?'bg-[var(--main)] text-[var(--on)]':'bg-[var(--card)]')}><span className="block text-sm font-black">{t}</span><span className="block text-[9px] opacity-80">{d}</span></button>)}</div>
+    <div className="grid grid-cols-2 gap-2">{[[1,''],[10,''],[30,'']].map(([n,sub])=><button key={n} disabled={coins<PRICE[n]||(kind==='ticket'&&!ready)} onClick={()=>pull(n)} className={'gc-btn rounded-2xl py-3 font-black text-[var(--on)] disabled:opacity-40 '+(n===30?'col-span-2':'')}><span className="block">{n}回引く</span><span className="block text-xl">🪙{PRICE[n].toLocaleString()}</span>{sub&&<span className="block text-[10px]">{sub}</span>}</button>)}</div>
     {coins<100&&<p className="text-center text-xs font-bold">あと{100-coins}コインで引けます。</p>}
     {!ready&&<p className="text-xs font-bold">各レア度に報酬を1つ以上入れてください。</p>}
     <Card><details><summary className="font-bold">排出率・かぶりについて</summary><div className="pt-2 text-xs space-y-1">
-      <p><b>デコ</b>：N 40％、R 28％、SR 18％、SSR 9.4％、UR 4％、LR 0.6％（かぶりは30コイン返却）</p>
       <p><b>キャラ</b>：周年限定12％。残りの内訳は N 34％、R 30％、SR 23％、SSR 12％、LR 1％（かぶりは50コイン返却）</p>
-      <p><b>ごほうび券</b>：N 39.5％、R 30％、SR 18％、SSR 9％、UR 3％、LR 0.5％</p>
-      <p>10回以上まとめて引くと、SR以上が最低1つ出ます。</p></div></details></Card>
-    {kind==='deco'&&<Card className="space-y-3"><h2 className="font-black">デコ コレクション {owned.length}/{DECOS.length}</h2><p className="text-xs">持っているデコをタップすると装備（もう一度で外す）。ランキングや対戦でも表示されます。</p>
-      {ORDER.slice().reverse().map(r=>{const l=DECOS.filter(d=>d.rar===r);return <div key={r}><p className="mb-1 text-xs font-bold"><RarPill r={r}/> {l.filter(d=>owned.includes(d.id)).length}/{l.length}</p><div className="grid grid-cols-3 gap-2">{l.map(d=>{const has=owned.includes(d.id),on=s.deco===d.id;return <button key={d.id} disabled={!has} aria-pressed={on} onClick={()=>setS(v=>({...v,deco:on?'':d.id}))} className={'flex flex-col items-center gap-2 rounded-2xl border-2 p-2 '+(on?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}>
-        <span style={has?undefined:{filter:'grayscale(1)',opacity:.35}}><Chara id={(s.avatar||'aoru')+'~'+d.id} size={46}/></span><span className="text-[10px] font-bold">{on?'装備中':has?d.name:'？？？'}</span></button>})}</div></div>})}</Card>}
+      <p><b>ごほうび券</b>：N 39.5％、R 30％、SR 18％、SSR 9％、UR 3％、LR 0.5％</p></div></details></Card>
     {kind==='chara'&&<Card className="space-y-2"><h2 className="font-black">キャラ コレクション {chars.filter(i=>!i.startsWith('ev:')).length}/{CHARAS.length-1}</h2><p className="text-xs">持っているキャラはタップでアイコンにできます。</p>
       <div className="grid grid-cols-3 gap-2">{CHARAS.filter(c=>c.id!=='aoru').map(c=>{const has=chars.includes(c.id);return <button key={c.id} disabled={!has} onClick={()=>setS(v=>({...v,avatar:c.id}))} className={'flex flex-col items-center gap-1 rounded-2xl border-2 p-2 '+(s.avatar===c.id?'border-[var(--main)] bg-[var(--mark)]':'border-[var(--line)]')}><span style={has?undefined:{filter:'grayscale(1)',opacity:.35}}><Chara id={c.id} size={50}/></span><span className="text-[10px] font-bold">{has?c.name:'？？？'}</span></button>})}</div></Card>}
     {kind==='ticket'&&<>
@@ -662,7 +621,8 @@ function Gacha({s,setS}){
       <Card className="space-y-2">{ORDER.map(k=>{const got=pool[k].filter(t=>(s.dex||[]).includes(t)).length;return <details key={k}><summary className="font-bold" style={{color:RAR[k][0]}}>{k}　{got}/{pool[k].length}</summary>{pool[k].map((t,i)=><p key={i} className="text-sm py-1 break-all">{(s.dex||[]).includes(t)?t:'？？？'}</p>)}</details>})}</Card>
     </>}
     {s.isAdmin&&<Card className="space-y-2"><h2 className="font-black">管理者メニュー</h2>
-      <div className="grid grid-cols-2 gap-2"><Btn ghost onClick={()=>setS(v=>({...v,coins:(v.coins||0)+1000}))}>+1000コイン</Btn><Btn ghost onClick={()=>setS(v=>({...v,coins:0}))}>コインを0にする</Btn>
+      <div className="grid grid-cols-2 gap-2"><Btn onClick={()=>freePull()}>無料で1回引く</Btn><Btn onClick={()=>freePull(ORDER[(s.cur||0)%ORDER.length])}>順巡回：{ORDER[(s.cur||0)%ORDER.length]}を引く</Btn>
+      <Btn ghost onClick={()=>setS(v=>({...v,cur:0}))}>カーソルをリセット</Btn><Btn ghost onClick={()=>setS(v=>({...v,coins:(v.coins||0)+1000}))}>+1000コイン</Btn><Btn ghost onClick={()=>setS(v=>({...v,coins:0}))}>コインを0にする</Btn>
       <Btn ghost onClick={()=>{history.replaceState(null,'',location.pathname+location.search);setS(v=>({...v,isAdmin:false}))}}>管理者を終了</Btn></div></Card>}
     {s.isAdmin&&kind==='ticket'&&<>
     <h2 className="pt-2 font-black">報酬を編集（管理者のみ）</h2>
@@ -705,8 +665,8 @@ function Reveal({item,onClose}){
         <span className="text-2xl font-black">タップ！あと{3-tap}回</span>
       </button>:<>
         <p className="slam font-black italic leading-none" style={{fontSize:'min(36vw,160px)',WebkitTextStroke:'8px #160b2e',paintOrder:'stroke fill',textShadow:`0 8px 0 #160b2e,0 0 40px #fff`,color:ur?'#fff36b':'#fff'}}>{item.rar}</p>
-        <div className="flip w-full max-w-xs rounded-3xl border-4 border-white p-6 shadow-2xl" style={{background:`linear-gradient(150deg,${c},#160b2e)`}}>{(item.chara||item.deco)&&<div className="mx-auto mb-3 w-fit rounded-full bg-white p-3"><Chara id={item.chara||'aoru~'+item.deco} size={120}/></div>}<p className="text-2xl font-black break-all">{item.text}</p></div>
-        <button className="rounded-2xl bg-white px-8 py-4 font-black text-black shadow-[0_6px_0_#160b2e]" onClick={onClose}>{item.chara||item.deco?'閉じる':'持ち物に入れる'}</button>
+        <div className="flip w-full max-w-xs rounded-3xl border-4 border-white p-6 shadow-2xl" style={{background:`linear-gradient(150deg,${c},#160b2e)`}}>{item.chara&&<div className="mx-auto mb-3 w-fit rounded-full bg-white p-3"><Chara id={item.chara} size={120}/></div>}<p className="text-2xl font-black break-all">{item.text}</p></div>
+        <button className="rounded-2xl bg-white px-8 py-4 font-black text-black shadow-[0_6px_0_#160b2e]" onClick={onClose}>{item.chara?'閉じる':'持ち物に入れる'}</button>
       </>}
     </div>
   </div>;
@@ -900,7 +860,7 @@ function IdRow({id}){
   return <div className="flex flex-wrap items-center gap-2 text-sm"><span>あなたのID</span><b className="select-all">{id}</b><button className="underline" onClick={copy}>コピー</button><span role="status">{done}</span></div>;
 }
 const GLOBAL=[['サンプル：こはる',5200],['サンプル：れん',2100],['サンプル：そら',450]].map(([name,xp])=>({id:name,name,xp}));
-const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,avatar:av(s),title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
+const toCard=s=>'MPC:'+btoa(unescape(encodeURIComponent(JSON.stringify({id:s.pid,name:s.name||'名無しの高校生',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0],streak:streak(s.days||[]),goal:s.goal?.text||'',bio:s.bio||''}))));
 function readFriend(v){
   v=v.normalize('NFKC').trim();
   const card=v.match(/MPC:\s*([A-Za-z0-9+\/=\s]+)/);
@@ -936,7 +896,7 @@ function Person({p,onClick}){
 }
 /* 対戦 */
 const battlePt=(tlog,r)=>r?.start?Math.max(0,(tlog||[]).reduce((n,e)=>e.at>=r.start&&e.at<=r.stop?n+e.xp:n,0)):0;
-const battleCall=(s,extra)=>api('/battle',{name:s.name||'名無しの高校生',avatar:av(s),title:s.title||TITLE_LIST[0][0],code:s.battle?.code,pt:battlePt(s.tlog,s.battle),...extra});
+const battleCall=(s,extra)=>api('/battle',{name:s.name||'名無しの高校生',avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0],code:s.battle?.code,pt:battlePt(s.tlog,s.battle),...extra});
 const keepBattle=(setS,r)=>setS(v=>({...v,battle:r.room?{code:r.room.code,start:r.room.start,stop:r.room.stop}:null}));
 function Battle({s,setS}){
   const [d,setD]=useState(null),[join,setJoin]=useState(''),[days,setDays]=useState(3),[chat,setChat]=useState(''),[note,setNote]=useState(''),[sure,setSure]=useState(false);
@@ -974,11 +934,11 @@ function Battle({s,setS}){
 function Social({s,setS}){
   const [talk,setTalk]=useState(null);
   const [view,setView]=useState('フレンド'),[scope,setScope]=useState('ローカル'),[input,setInput]=useState(''),[note,setNote]=useState(''),[who,setWho]=useState(null);
-  const friends=s.friends,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:av(s),title:s.title||TITLE_LIST[0][0]};
+  const friends=s.friends,me={id:s.pid,name:s.name||'あなた',xp:s.xp||0,avatar:s.avatar||'aoru',title:s.title||TITLE_LIST[0][0]};
   const [world,setWorld]=useState(null),[season,setSeason]=useState(null),[why,setWhy]=useState('');
   useEffect(()=>{if(view!=='ランキング'||scope==='ローカル')return;setWorld(null);setSeason(null);setWhy('');let alive=true;(async()=>{try{
     const tok=typeof liff!=='undefined'&&liff.getIDToken?liff.getIDToken():'';
-    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:av(s),season:seasonInfo().num,sxp:seasonXp(s)})});
+    const res=await fetch(AI_URL+'/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:s.name||'名無しの高校生',xp:s.xp||0,title:s.title||TITLE_LIST[0][0],avatar:s.avatar||'aoru',season:seasonInfo().num,sxp:seasonXp(s)})});
     if(!res.ok)throw res.status+(tok?'':'・トークンなし');
     const data=await res.json();
     if(alive){setSeason(data?.season||false);setWorld(Array.isArray(data?.list)?data.list:GLOBAL)}
@@ -986,7 +946,7 @@ function Social({s,setS}){
   const tabs=(list,v,set)=><div className="flex gap-2">{list.map(n=><Btn key={n} ghost={v!==n} onClick={()=>{set(n);setNote('')}}>{n}</Btn>)}</div>;
   const [req,setReq]=useState([]),latest=React.useRef(s);latest.current=s;
   const sync=async(action='list',to)=>{const v=latest.current;
-    const r=await api('/friend',{action,to,me:v.pid,name:v.name||'名無しの高校生',xp:v.xp||0,title:v.title||TITLE_LIST[0][0],avatar:av(v)});
+    const r=await api('/friend',{action,to,me:v.pid,name:v.name||'名無しの高校生',xp:v.xp||0,title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'});
     setReq(r.requests);setS(x=>({...x,pid:r.pid,friends:r.friends}));return r};
   const act=async(action,to)=>{try{const r=await sync(action,to);setNote(action==='request'?(r.status==='friend'?'フレンドになりました。':'申請を送りました。相手の承認を待ってください。'):action==='accept'?'フレンドになりました。':'削除しました。')}
     catch(e){setNote(e===404?'相手が見つかりません。相手にも一度「交流」を開いてもらってください。':'通信に失敗しました（'+e+'）。ログインし直してみてください。')}};
@@ -1199,7 +1159,7 @@ const TUTORIAL=[
   ['start','予定と教材','「予定」は先の日程。「教材」で教材を追加・削除して、難易度を選びます。かんたん0.7倍、ふつう1倍、むずかしい1.5倍。ウソの難易度はダサいですよ？'],
   ['surprised','XPとコイン','ふつうの教材なら、1日分を全部やって100XP＝1レベル。コインはタスク1つで50枚（ふつうの場合）。途中までなら、その分だけです。'],
   ['surprised','ランク','ブロンズから始まってGODが一番上。全部ふつうで毎日こなして、GODまで1年かかりますよ。三日坊主さんには無理かも笑'],
-  ['start','ガチャ','1回100コイン、10回・30回はお得。アイコンの飾り（デコ）、キャラ、ごほうび券の3種類。デコはコレクションをタップで装備できます。'],
+  ['start','ガチャ','1回100コイン、10回・30回はお得。キャラとごほうび券の2種類。キャラはアイコンにできます。'],
   ['start','交流','フレンドはIDかプロフカードで申請して、相手が承認すると成立。「話す」でチャットできます。「対戦」はルームを作って、期間中にタスクを完了して得たXPを競います。'],
   ['surprised','ランキング','「累計」と「今シーズン」があります。シーズンが終わると今季の上位3名に限定称号。LINEでログインすると自動で参加して、名前とXPが全員に公開されますよ。'],
   ['start','プロフ','名前、写真、自己紹介、称号はここ。称号は条件を達成すると増えます。ログアウトもここです。'],
@@ -1219,7 +1179,7 @@ function Tutorial({onDone}){
   </main>;
 }
 function App({line}){
-  const [s,setS]=useState(load),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false),[mailOpen,setMailOpen]=useState(false);
+  const [s,setS]=useState(()=>refundDeco(load())),[tab,setTab]=useState('今日'),[msg,setMsg]=useState(''),[pick,setPick]=useState(false),[del,setDel]=useState(null),[saveErr,setErr]=useState(false),[mailOpen,setMailOpen]=useState(false);
   const blank={name:'',unit:'問',total:50,due:add(14),pri:2,daily:5,diff:2};
   const [f,setF]=useState(blank);
   useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){setErr(true)}},[s]);
@@ -1263,10 +1223,10 @@ function App({line}){
   const sref=React.useRef(s);sref.current=s;
   const syncRef=React.useRef(null);
   /* XPが増えたらすぐ送る（月末に取りこぼさないように） */
-  useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp,s.title,s.name,s.avatar,s.deco]);
+  useEffect(()=>{const t=setTimeout(()=>syncRef.current?.(),2000);return()=>clearTimeout(t)},[s.sxp?.xp,s.title,s.name,s.avatar]);
   useEffect(()=>{if(!LIFF_ID||!line||!s.battle?.start)return;const t=setTimeout(()=>battleCall(s).then(r=>{if(!r.error&&!r.room)keepBattle(setS,r)}).catch(()=>{}),1500);return()=>clearTimeout(t)},[line,s.tlog,s.battle?.code]);
   useEffect(()=>{if(!line)return;let busy=false;const sync=async()=>{if(busy)return;busy=true;try{
-    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:av(v)},d=await api('/sync',body);
+    const v=sref.current,body={name:v.name||line.displayName.slice(0,16),xp:v.xp||0,coins:v.coins||0,days:new Set(v.days||[]).size,streak:streak(v.days||[]),items:(v.items||[]).length,pct:percent(v.items||[]),season:seasonInfo().num,sxp:seasonXp(v),title:v.title||TITLE_LIST[0][0],avatar:v.avatar||'aoru'},d=await api('/sync',body);
     setS(x=>({...x,banned:d.banned,mult:d.mult,isAdmin:d.admin,camps:d.camps||[],news:d.news||[],replies:d.replies||[],mail:d.gifts.filter(g=>!isAuto(g))}));
     const c=sref.current;
     if(!d.banned&&!c.sample&&c.goal){
@@ -1292,7 +1252,7 @@ function App({line}){
   if(!s.tut&&(!TUTORIAL_ADMIN_ONLY||s.isAdmin))return <Tutorial onDone={()=>{setS(v=>({...v,tut:true}));window.scrollTo(0,0)}}/>;
   if(!s.goal)return <Setup s={s} finish={(g,events,items)=>{setS(v=>refresh({...v,goal:g,lastGoal:g,events,mode:'goal',sample:false,xp:v.sample?0:v.xp,today:v.sample?null:v.today,items:[...(v.sample?[]:v.items),...items]}));setTab(items.length?'今日':'教材')}}/>;
   return <main className="mx-auto max-w-md px-4 pt-4 pb-28 space-y-3">
-    {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={av(s)} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
+    {tab==='今日'?<header className="flex items-center gap-3 py-1"><Chara id={s.avatar} size={52}/><div className="flex-1"><h1 className="text-2xl font-black leading-tight">まなびペース</h1><p className="text-[10px] font-bold tracking-[.3em] text-[var(--sub)]">{label(add(0))}</p></div>
       <button aria-label={'お知らせ'+(unread(s)?'（未読'+unread(s)+'件）':'')} className="relative shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2" onClick={()=>setMailOpen(true)}>✉️{unread(s)>0&&<span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-[#e11d48] px-1 text-[10px] font-black leading-[18px] text-white">{unread(s)}</span>}</button>{(!TUTORIAL_ADMIN_ONLY||s.isAdmin)&&<button className="shrink-0 rounded-full border-2 border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs font-black" onClick={()=>{setS(v=>({...v,tut:false}));window.scrollTo(0,0)}}>？使い方</button>}<span className="shrink-0 rounded-full border-2 border-[#eab64d66] bg-[var(--card)] px-3 py-2 font-black">🪙 {s.coins||0}</span></header>
     :title?<header className="py-2 text-center"><p className="text-xs font-bold tracking-[.35em] text-[var(--sub)]">{title[0]}</p><h1 className="text-2xl font-black">{title[1]}</h1></header>
     :<header className="flex items-end justify-between">
